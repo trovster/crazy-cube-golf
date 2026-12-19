@@ -22,7 +22,7 @@ export interface Collider {
   vx: number
   vz: number
   kick: number
-  hit?: (speed: number) => void
+  hit?: (speed: number, ball: Ball) => void
 }
 
 /** Everything is a pure function of the hole clock t, so a recorded round replays exactly. */
@@ -107,7 +107,10 @@ class Windmill implements Obstacle {
       if (hits.length < 2) continue
       const lo = Math.min(...hits)
       const hi = Math.max(...hits)
-      out.push(box(this.hub.x, this.hub.z + (lo + hi) / 2, 0.07, (hi - lo) / 2 + 0.02, 0, -Infinity, Infinity, 0.6, 0, -v * this.omega))
+      // a sail knocks the ball back out towards the tee as well as sideways, so it never gets stuck under them
+      const k = box(this.hub.x, this.hub.z + (lo + hi) / 2, 0.07, (hi - lo) / 2 + 0.02, 0, -Infinity, Infinity, 0.6, 0, -v * this.omega)
+      k.hit = (_speed, b) => (b.vx = Math.min(b.vx, -0.6))
+      out.push(k)
     }
   }
 

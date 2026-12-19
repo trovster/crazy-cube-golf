@@ -136,6 +136,8 @@ export class GolfCamera {
       return
     }
     if (this.mode === 'flight') {
+      // leftover drag or wheel momentum would fight the flight
+      c.inertialAlphaOffset = c.inertialBetaOffset = c.inertialRadiusOffset = 0
       const leg = this.legs[0]
       if (!leg || !this.from) return this.land()
       this.clock += dt

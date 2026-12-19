@@ -235,7 +235,7 @@ export class Ball {
         const [mx, mz, pen] = d > 1e-6 ? [ox / d, oz / d, R - d] : inX ? [Math.sign(lx) || 1, 0, R + k.hx - Math.abs(lx)] : [0, Math.sign(lz) || 1, R + k.hz - Math.abs(lz)]
         ;[nx, nz] = this.bounce(nx, nz, k.c * mx - k.s * mz, k.s * mx + k.c * mz, pen, k.e, k.vx, k.vz, k.kick)
       }
-      k.hit?.(before)
+      k.hit?.(before, this)
     }
     return [nx, nz]
   }

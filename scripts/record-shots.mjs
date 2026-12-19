@@ -29,11 +29,13 @@ function robustness(shots) {
 }
 
 let beam = [{ shots: [], ball: { ...hole.tee }, t: 0 }]
+let best
 for (let depth = 1; depth <= par; depth++) {
   const wins = []
   const next = []
   for (const node of beam) {
-    const waits = period ? Array.from({ length: Math.round(period / 0.25) }, (_, i) => i * 0.25) : [0]
+    // only the first shot is timed: later ones are played past the moving obstacle
+    const waits = period && depth === 1 ? Array.from({ length: Math.round(period / 0.25) }, (_, i) => i * 0.25) : [0]
     for (const angle of aims(node.ball))
       for (let power = 0.1; power <= 1.0001; power += 0.05)
         for (const w of waits) {
@@ -43,20 +45,26 @@ for (let depth = 1; depth <= par; depth++) {
           else if (!r.holed && r.strokes === depth) next.push({ shots, ball: { x: r.ball.x, y: r.ball.y, z: r.ball.z }, t: r.t, d: Math.hypot(r.ball.x - hole.cup.x, r.ball.z - hole.cup.z) + Math.abs(r.ball.y - hole.cup.y) * 4 })
         }
   }
-  if (wins.length) {
-    const best = wins.map((w) => ({ ...w, score: robustness(w.shots) * 10 - w.strokes })).sort((a, b) => b.score - a.score)[0]
-    console.log(`// ${name}: ${best.strokes} strokes (par ${par}), ${wins.length} winning lines, robustness ${Math.floor(best.score / 10)}/4`)
-    console.log(`    shots: ${JSON.stringify(best.shots)},`)
-    await server.close()
-    process.exit(0)
+  // the sturdiest line (its neighbours go in too), then the fewest strokes; a fragile one keeps the search going
+  for (const w of wins.sort((a, b) => a.strokes - b.strokes).slice(0, 400)) {
+    w.robust = robustness(w.shots)
+    if (!best || w.robust > best.robust) best = { ...w, count: wins.length }
+    if (best.robust === 4) break
   }
+  if (best?.robust >= 3) break
   // keep the closest distinct spots
   const seen = new Set()
   beam = next.sort((a, b) => a.d - b.d).filter((n) => {
     const key = `${Math.round(n.ball.x * 3)},${Math.round(n.ball.z * 3)}`
     return !seen.has(key) && seen.add(key)
   }).slice(0, BEAM)
-  console.error(`depth ${depth}: no hole-out; best spots ${beam.map((n) => n.d.toFixed(2)).join(' ')}`)
+  console.error(`depth ${depth}: ${wins.length} hole-outs, sturdiest ${best?.robust ?? '-'}/4; best spots ${beam.map((n) => n.d.toFixed(2)).join(' ')}`)
+}
+if (best) {
+  console.log(`// ${name}: ${best.strokes} strokes (par ${par}), ${best.count} winning lines, robustness ${best.robust}/4`)
+  console.log(`    shots: ${JSON.stringify(best.shots)},`)
+  await server.close()
+  process.exit(0)
 }
 console.log(`// ${name}: no line within par found`)
 await server.close()

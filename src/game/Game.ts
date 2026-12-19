@@ -1,7 +1,8 @@
-import { Color3, Color4, Engine, HemisphericLight, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, type Texture } from '@babylonjs/core'
-import { buildCourse, HoleField, makeFields, Mesher } from '../course/Course'
+import { Color3, Engine, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, type Texture } from '@babylonjs/core'
+import { buildCourse, HoleField, makeFields } from '../course/Course'
+import { scenery } from '../course/Scenery'
 import { HOLES } from '../course/Holes'
-import { makeMaterials, rng, type Materials } from '../course/Textures'
+import { makeMaterials, type Materials } from '../course/Textures'
 import { Ball, R, STEP, type BallEvent } from './Ball'
 import { GolfCamera, type Pose } from './GolfCamera'
 import { label, MAX_STROKES, Score } from './Score'
@@ -36,7 +37,6 @@ export type GameEvent =
   | { type: 'final'; total: number; toPar: number; best: boolean; card: (number | null)[] }
   | { type: 'penalty'; text: string }
 
-const SKY = new Color3(0.53, 0.78, 0.98)
 const COURSE_VIEW = 78
 /** Pause after holing out before moving on, and before a lost ball is put back. */
 const AFTER_CUP = 1.6
@@ -74,19 +74,11 @@ export class Game {
   constructor(canvas: HTMLCanvasElement, engine?: Engine) {
     this.engine = engine ?? new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false }, true)
     const scene = (this.scene = new Scene(this.engine))
-    scene.clearColor = new Color4(SKY.r, SKY.g, SKY.b, 1)
-    scene.fogMode = Scene.FOGMODE_EXP2
-    scene.fogDensity = 0.0045
-    scene.fogColor = SKY
-    scene.skipPointerMovePicking = true
-    const light = new HemisphericLight('sun', new Vector3(0.35, 1, -0.25), scene)
-    light.groundColor = new Color3(0.45, 0.45, 0.5)
-    light.intensity = 1.05
-
     this.mats = makeMaterials(scene)
     this.fields = makeFields()
     buildCourse(scene, this.mats, this.fields)
-    this.clouds()
+    scenery(scene, this.mats)
+    scene.skipPointerMovePicking = true
 
     this.ballMesh = MeshBuilder.CreateSphere('ball', { diameter: R * 2, segments: 8 }, scene)
     const white = new StandardMaterial('ball', scene)
@@ -102,7 +94,17 @@ export class Game {
     this.shadow.material = dark
 
     this.cam = new GolfCamera(scene, canvas)
-    this.cam.ground = (x, z) => this.fields.find((f) => f.tileAt(x, z))?.ground(x, z, this.t).h ?? 0
+    // The camera stays above the terrain and above the tall obstacles (their meshes' footprints).
+    const tall = scene.meshes
+      .filter((m) => !/^(course|props|clouds|ball|shadow|cup|shaft|head)/.test(m.name))
+      .map((m) => (m.computeWorldMatrix(true), m.getBoundingInfo().boundingBox))
+      .filter((b) => b.maximumWorld.x - b.minimumWorld.x < 30 && b.maximumWorld.z - b.minimumWorld.z < 30)
+      .map((b) => [b.minimumWorld.x, b.minimumWorld.z, b.maximumWorld.x, b.maximumWorld.z, b.maximumWorld.y])
+    this.cam.ground = (x, z) => {
+      let h = this.fields.find((f) => f.tileAt(x, z))?.ground(x, z, this.t).h ?? 0
+      for (const [x0, z0, x1, z1, top] of tall) if (x > x0 && x < x1 && z > z0 && z < z1 && top > h) h = top
+      return h
+    }
     this.cam.orbit(Vector3.Zero(), COURSE_VIEW)
     this.shot = new Shot(scene, this.cam.camera, canvas, () => this.ballMesh.position.subtract(new Vector3(0, R, 0)))
     this.shot.onShoot = (a, p) => this.shoot(a, p)
@@ -342,25 +344,6 @@ export class Game {
     const cup = this.field.cup
     this.cam.face(Math.atan2(cup.z - b.z, cup.x - b.x))
     this.changed()
-  }
-
-  /** Flat blocky clouds drifting high over the course. */
-  private clouds() {
-    const m = new Mesher()
-    const r = rng(7)
-    for (let i = 0; i < 26; i++) {
-      const x = (r() - 0.5) * 260
-      const z = (r() - 0.5) * 260
-      const y = 42 + r() * 10
-      for (let j = 0; j < 4; j++) {
-        const w = 6 + r() * 10
-        const d = 4 + r() * 8
-        const dx = (r() - 0.5) * 12
-        const dz = (r() - 0.5) * 8
-        m.box('white', x + dx, y, z + dz, x + dx + w, y + 2, z + dz + d)
-      }
-    }
-    for (const mesh of m.build(this.scene, this.mats, 'clouds')) mesh.applyFog = false
   }
 
   /** Start audio: must be called from a tap or key press. */

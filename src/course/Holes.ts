@@ -72,7 +72,7 @@ export const HOLES: HoleDef[] = [
       rough, rough, rough, rough,
     ],
     obstacles: [{ kind: 'windmill', hub: [6.85, 8.5], height: 1.75, period: 8 }],
-    shots: [[-4, 0.55, 1.5]],
+    shots: [[0, 0.45, 0]],
   },
   {
     name: 'Corner Pocket',
@@ -102,7 +102,7 @@ export const HOLES: HoleDef[] = [
       { kind: 'bumper', at: [13.1, 6.6] },
       { kind: 'bumper', at: [11.6, 9.2] },
     ],
-    shots: [[14, 0.8, 0]],
+    shots: [[-54, 1, 0], [-14, 0.25, 7.96]],
   },
   {
     name: 'Loop-the-Loop',
@@ -152,7 +152,7 @@ export const HOLES: HoleDef[] = [
       rough,
     ],
     obstacles: [{ kind: 'drawbridge', x0: 11, x1: 14, hinge: 8, length: 2, period: 6 }],
-    shots: [[-42, 1, 2.25]],
+    shots: [[-56, 0.95, 0], [-146, 0.3, 7.6]],
   },
   {
     name: 'Pipe Dream',
