@@ -169,6 +169,14 @@ export class GolfCamera {
     this.keepAbove()
   }
 
+  /** True when nothing tall stands between a pose's camera and its target. */
+  clear(p: Pose) {
+    const sb = Math.sin(p.beta)
+    const [dx, dy, dz] = [Math.cos(p.alpha) * sb, Math.cos(p.beta), Math.sin(p.alpha) * sb]
+    for (let d = 0.5; d <= p.radius; d += 0.25) if (p.target.y + dy * d < this.ground(p.target.x + dx * d, p.target.z + dz * d) + 0.15) return false
+    return true
+  }
+
   /** Tip the camera up if it would sink into a wall, a tier or a big obstacle. */
   private keepAbove() {
     const c = this.camera
