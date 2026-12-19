@@ -16,7 +16,7 @@ All image paths below are relative to `public/assets/`.
 | `ui/icon-192.png`, `ui/icon-512.png` | 192 × 192, 512 × 512 | Installed app icons |
 | `startup/*.png` | Dimensions in filenames | Portrait and landscape iOS launch images for 16 device profiles |
 
-The app icons share one grass cube, golf ball and pennant on a full-bleed green square. The operating system supplies the corner mask. `public/site.webmanifest` uses relative icon URLs, scope and start URL so it works under the GitHub Pages repository path. In `index.html`, Vite expands `%BASE_URL%` for local files and the site metadata plugin expands `__SITE_URL__` for absolute social URLs.
+The app icons share one grass cube, golf ball and pennant on a full-bleed green square. The operating system supplies the corner mask. `scripts/icons.py` draws them in true isometric (`python3 scripts/icons.py` from the repository root, with Pillow), so the generated app mark below is no longer used. `public/site.webmanifest` uses relative icon URLs, scope and start URL so it works under the GitHub Pages repository path. In `index.html`, Vite expands `%BASE_URL%` for local files and the site metadata plugin expands `__SITE_URL__` for absolute social URLs.
 
 ## Regenerate the launch images
 
@@ -47,20 +47,11 @@ The following Pillow recipe uses the original image sizes above. Save the genera
 ```python
 import os
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 source = Path(os.environ['ART_DIR'])
 ui = Path('public/assets/ui')
 scale = Image.Resampling.LANCZOS
-mark = Image.open(source / 'icon.png').crop((101, 3, 1153, 1254))
-for name, size in [('favicon-32', 32), ('apple-touch-icon', 180), ('icon-192', 192), ('icon-512', 512)]:
-    icon = Image.new('RGB', (size, size), '#1f6b3a')
-    fg = ImageOps.contain(mark, (round(size * 0.91),) * 2, scale)
-    icon.paste(fg, ((size - fg.width) // 2, (size - fg.height) // 2), fg)
-    if size > 32:
-        icon = icon.quantize(256, dither=Image.Dither.NONE)
-    icon.save(ui / f'{name}.png', optimize=True)
-
 title = Image.open(source / 'title.png').crop((54, 77, 1841, 801)).resize((1100, 446), scale)
 title.putalpha(title.getchannel('A').point(lambda a: 0 if a < 20 else 255 if a > 235 else a))
 logo = Image.new('RGBA', (1100, 560))
