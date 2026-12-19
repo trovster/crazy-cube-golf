@@ -28,7 +28,7 @@ function load(key: string): Saved {
   }
 }
 
-/** One round's card, plus best rounds and per-hole records kept in localStorage ("ccg" for the meadow course). */
+/** One round's card, plus best rounds and per-hole records kept in localStorage ("ccg" for the day course). */
 export class Score {
   /** strokes per hole (null until played) */
   holes: (number | null)[] = PAR.map(() => null)

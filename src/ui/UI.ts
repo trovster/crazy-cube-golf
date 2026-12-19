@@ -87,7 +87,7 @@ export class UI {
     const courses = el('div', 'row courses', '', land)
     courses.setAttribute('role', 'group')
     courses.setAttribute('aria-label', 'Course')
-    for (const t of THEMES) {
+    for (const t of THEMES.filter((t) => !t.hidden)) {
       const b = btn(t.name, 'btn alt small', () => {
         localStorage.setItem(COURSE_KEY, t.id)
         location.href = location.pathname

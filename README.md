@@ -12,13 +12,13 @@ Crazy Cube Golf (CCG) is a Babylon.js crazy golf game: nine classic holes on squ
 
 Each hole has a par; after ten strokes the ball is picked up and the hole scores 11. Water or out of bounds costs a stroke and puts the ball back where it last stopped. Each hole shows a one-line tip as it starts.
 
-The landing page offers four courses: the same nine holes dressed as a **Meadow**, **Carpet** (indoors, and the ball rolls further), **Night** and **Seaside**. Best rounds and hole records are kept in `localStorage` per course: `ccg` for the meadow, `ccg:carpet`, `ccg:night` and `ccg:seaside` for the others.
+The landing page offers two courses, the same nine holes by **Day** or by **Night**. Best rounds and hole records are kept in `localStorage` per course: `ccg` for the day, `ccg:night` for the night. (Carpet and Seaside dressings are in `src/course/Themes.ts` but hidden for now.)
 
 **Design a hole** opens the hole designer. Paint the 16 × 16 plot tile by tile (lanes, raised lanes, slopes, walls, water, lava, tee and cup), then drop in bumpers and angled walls. **Test play** puts your draft in the middle of the course; scores from a draft are never saved, and **Edit hole** (on screen or in the pause menu) goes back to the designer at any time. **Copy as text** gives the hole in the same format as `src/course/Holes.ts`. The draft is kept under `ccg:design`.
 
 ## Developing
 
-- `?hole=3` practises a hole straight away; `?round` starts a round; `?course=night` picks a course; `?designer` opens the designer and `?design` test-plays its draft. In development `window.game` is exposed for scripts.
+- `?hole=3` practises a hole straight away; `?round` starts a round; `?course=night` picks the night course; `?designer` opens the designer and `?design` test-plays its draft. In development `window.game` is exposed for scripts.
 - To try it on an iPad, run `npm run dev -- --host 0.0.0.0` and open the **Network** address in Safari.
 - Headless touch tests: Chrome's touch emulation reports one touch point, so Babylon ignores a second finger. Send `Emulation.setTouchEmulationEnabled` with `maxTouchPoints: 5` before testing a pinch.
 - Holes are text maps in `src/course/Holes.ts` (the legend is at the top of the file). Moving obstacles are pure functions of the clock, so play is deterministic.
