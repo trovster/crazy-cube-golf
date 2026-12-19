@@ -89,12 +89,12 @@ export class Game {
     this.ball.grip = course.grip
     this.engine = engine ?? new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false }, true)
     const scene = (this.scene = new Scene(this.engine))
-    this.mats = makeMaterials(scene)
+    this.mats = makeMaterials(scene, course)
     this.fields = makeFields()
     this.design = !!design
     if (design) this.fields[8] = new HoleField(8, design)
-    buildCourse(scene, this.mats, this.fields)
-    scenery(scene, this.mats)
+    buildCourse(scene, this.mats, this.fields, course)
+    scenery(scene, this.mats, course)
     scene.skipPointerMovePicking = true
 
     this.ballMesh = CreateSphere('ball', { diameter: R * 2, segments: 8 }, scene)

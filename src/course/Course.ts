@@ -3,6 +3,7 @@ import type { Ball } from '../game/Ball'
 import { HOLES, PLOT, PLOTS, type HoleDef, type Pt } from './Holes'
 import { makeObstacle, type Collider, type Obstacle } from './Obstacles'
 import { rng, type MaterialName, type Materials } from './Textures'
+import { theme, type Theme } from './Themes'
 
 /** One height level in the maps, in metres. */
 export const LEVEL = 0.25
@@ -10,6 +11,8 @@ export const LEVEL = 0.25
 export const WALL = 0.5
 /** Water and lava lie this far below the ground around them; the surface is drawn 0.15 m up. */
 const BASIN = 0.3
+/** Seaside: the beach runs this far out from the centre, then the sea. */
+const BEACH = 38
 export const SURFACE = 0.15
 
 export type Kind = 'lane' | 'wall' | 'water' | 'lava' | 'rough'
@@ -226,11 +229,11 @@ export class Mesher {
   }
 }
 
-const TOP: Record<Kind, MaterialName> = { lane: 'lane', wall: 'stone', water: 'water', lava: 'lava', rough: 'rough' }
-const SIDE: Record<Kind, MaterialName> = { lane: 'dirt', wall: 'stone', water: 'water', lava: 'lava', rough: 'dirt' }
+const TOP: Record<Kind, MaterialName> = { lane: 'lane', wall: 'slab', water: 'water', lava: 'lava', rough: 'rough' }
+const SIDE: Record<Kind, MaterialName> = { lane: 'dirt', wall: 'stone', water: 'water', lava: 'lava', rough: 'bank' }
 
 /** Builds the whole 3 × 3 course: tile columns with only their visible faces, the ground around it, cups, flags and trees. */
-export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[]) {
+export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], course: Theme = theme()) {
   const m = new Mesher()
   const half = (PLOT * 3) / 2
   // Height of any tile edge in the course, for culling faces between neighbours (outside the course: flat ground at 0).
@@ -277,10 +280,16 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[]) 
           if (ya > na + 1e-4 || yb > nb + 1e-4) m.side(SIDE[t.kind], xa, za, xb, zb, Math.min(na, ya), ya, Math.min(nb, yb), yb, n)
         }
       }
-  // The meadow around the course.
+  // The ground around the course: meadow, floor or (by the sea) a beach and then open water.
   const far = 160
-  for (const [x0, z0, x1, z1] of [[-far, half, far, far], [-far, -far, far, -half], [-far, -half, -half, half], [half, -half, far, half]])
-    m.quad('rough', [[x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0]], [0, 1, 0], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]])
+  const ring = (mat: MaterialName, a: number, b: number, y: number) => {
+    for (const [x0, z0, x1, z1] of [[-b, a, b, b], [-b, -b, b, -a], [-b, -a, -a, a], [a, -a, b, a]])
+      m.quad(mat, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]])
+  }
+  if (course.id === 'seaside') {
+    ring('rough', half, BEACH, 0)
+    ring('water', BEACH, far, -BASIN + SURFACE)
+  } else ring('rough', half, far, 0)
   const meshes = m.build(scene, mats, 'course')
 
   // Cups and flags.
@@ -294,16 +303,35 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[]) 
     m.box('white', f.cup.x - 0.03, f.cup.y, f.cup.z - 0.03, f.cup.x + 0.03, f.cup.y + 1.4, f.cup.z + 0.03)
     m.box('red', f.cup.x + 0.03, f.cup.y + 1.05, f.cup.z - 0.02, f.cup.x + 0.5, f.cup.y + 1.38, f.cup.z + 0.02)
   }
-  scatterTrees(m, fields, topAt)
+  if (course.id !== 'carpet') scatterTrees(m, fields, topAt, course.id === 'seaside')
+  // Night: a lamp post wherever four plots meet on open ground.
+  if (course.id === 'night')
+    for (let i = 0; i <= 3; i++)
+      for (let j = 0; j <= 3; j++) {
+        const x = i * PLOT - half
+        const z = j * PLOT - half
+        if ([[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]].some(([dx, dz]) => (fieldAt(x + dx, z + dz)?.tileAt(x + dx, z + dz)?.kind ?? 'rough') !== 'rough')) continue
+        m.box('iron', x - 0.08, 0, z - 0.08, x + 0.08, 2.4, z + 0.08)
+        m.box('lamp', x - 0.25, 2.4, z - 0.25, x + 0.25, 2.9, z + 0.25)
+      }
   meshes.push(...m.build(scene, mats, 'props'))
   for (const f of fields) for (const o of f.obstacles) o.build?.(scene, mats)
   return meshes
 }
 
 /** Blocky trees on open rough, away from the lanes, and in the meadow around the course. */
-function scatterTrees(m: Mesher, fields: HoleField[], topAt: (x: number, z: number) => number) {
+function scatterTrees(m: Mesher, fields: HoleField[], topAt: (x: number, z: number) => number, palms = false) {
   const r = rng(42)
   const tree = (x: number, z: number) => {
+    if (palms) {
+      // a tall thin trunk and a flat cross of fronds
+      const h = 3 + Math.floor(r() * 2)
+      m.box('palm', x + 0.35, 0, z + 0.35, x + 0.65, h, z + 0.65)
+      m.box('leavesLight', x - 1.2, h, z + 0.2, x + 2.2, h + 0.4, z + 0.8)
+      m.box('leavesLight', x + 0.2, h, z - 1.2, x + 0.8, h + 0.4, z + 2.2)
+      m.box('leavesLight', x, h + 0.4, z, x + 1, h + 0.8, z + 1)
+      return
+    }
     const trunk = 2 + Math.floor(r() * 2)
     m.box('log', x + 0.3, 0, z + 0.3, x + 0.7, trunk, z + 0.7)
     m.box('leaves', x - 1, trunk - 0.5, z - 1, x + 2, trunk + 1, z + 2)
@@ -322,6 +350,7 @@ function scatterTrees(m: Mesher, fields: HoleField[], topAt: (x: number, z: numb
     const d = half * 1.45 + r() * 40
     const x = Math.round(Math.cos(a) * d)
     const z = Math.round(Math.sin(a) * d)
-    if (topAt(x, z) === 0 && (Math.abs(x) > half + 3 || Math.abs(z) > half + 3)) tree(x, z)
+    const onLand = !palms || Math.max(Math.abs(x), Math.abs(z)) < BEACH - 2
+    if (onLand && topAt(x, z) === 0 && (Math.abs(x) > half + 3 || Math.abs(z) > half + 3)) tree(x, z)
   }
 }
