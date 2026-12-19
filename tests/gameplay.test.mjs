@@ -9,6 +9,7 @@ const { HoleField, makeFields, buildCourse, parseMap } = await server.ssrLoadMod
 const { makeMaterials } = await server.ssrLoadModule('/src/course/Textures.ts')
 const { Ball, STEP, CUP_SPEED, R, replay } = await server.ssrLoadModule('/src/game/Ball.ts')
 const { powerFor, band } = await server.ssrLoadModule('/src/game/Shot.ts')
+const { validate, starter } = await server.ssrLoadModule('/src/ui/Designer.ts')
 const { label, MAX_STROKES } = await server.ssrLoadModule('/src/game/Score.ts')
 after(() => server.close())
 
@@ -156,4 +157,17 @@ test('the whole course builds under NullEngine', () => {
   } finally {
     engine.dispose()
   }
+})
+
+test('the designer accepts every real hole and the starter, and rejects broken maps', () => {
+  for (const h of HOLES) assert.equal(validate(h), null, h.name)
+  assert.equal(validate(starter()), null)
+  const bad = (edit) => validate({ ...starter(), map: starter().map.map(edit) })
+  assert.match(bad((r, i) => (i === 5 ? r.replace('.', 'T') : r)), /only one tee/)
+  assert.match(bad((r) => r.replace('o', '#')), /Place a cup/)
+  // the cup is at column 8 of row 3: wall in all four tiles beside it
+  const boxed = starter().map.map((r, i) => (i === 3 ? r.slice(0, 7) + '#o#' + r.slice(10) : i === 2 || i === 4 ? r.slice(0, 8) + '#' + r.slice(9) : r))
+  assert.match(validate({ ...starter(), map: boxed }), /cup needs a flat lane/)
+  assert.match(validate({ ...starter(), name: ' ' }), /name/)
+  assert.match(validate({ ...starter(), obstacles: [{ kind: 'bumper', at: [0.5, 0.5] }] }), /lane tiles/)
 })

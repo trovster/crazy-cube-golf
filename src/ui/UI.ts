@@ -1,5 +1,6 @@
 import { HOLES, PLOTS } from '../course/Holes'
 import type { Game, GameEvent, Hud } from '../game/Game'
+import { Designer } from './Designer'
 import { COURSE_PAR, label, Score } from '../game/Score'
 
 const BASE = import.meta.env.BASE_URL
@@ -52,6 +53,7 @@ function fillSlots(slots: HTMLElement[], card: (number | null)[], pars: number[]
 
 export class UI {
   private game: Game
+  private designer: Designer
   private root: HTMLElement
   private picking = false
   private timers = new Map<HTMLElement, number>()
@@ -71,12 +73,14 @@ export class UI {
   constructor(game: Game) {
     const g = (this.game = game)
     const root = (this.root = el('div', 'ui', '', document.body))
+    this.designer = new Designer(root)
 
     // Landing page and hole picker
     const land = el('div', 'screen landing', `<img class="logo" src="${BASE}assets/ui/logo.webp" width="1100" height="560" alt="Crazy Cube Golf: square courses, chaos all round." />`, root)
     const row = el('div', 'row', '', land)
     btn('Play 9 holes', 'btn', () => g.playRound(), row)
     btn('Practise a hole', 'btn alt', () => this.pick(true), row)
+    btn('Design a hole', 'btn alt', () => this.designer.open(), row)
     this.best = el('p', 'best', '', land)
 
     const picker = el('div', 'screen picker', '', root)
@@ -107,12 +111,13 @@ export class UI {
     this.result = el('div', 'panel result', '<p></p>', hud)
     const rrow = el('div', 'row', '', this.result)
     btn('Again', 'btn', () => g.practise(g.hole), rrow)
-    btn('Choose hole', 'btn alt', () => {
+    const choose = btn('Choose hole', 'btn alt', () => {
+      if (g.design) return void (location.search = 'designer')
       this.picking = true
       this.buildPicker()
       g.menu()
     }, rrow)
-    btn('Menu', 'btn alt', () => g.menu(), rrow)
+    btn('Menu', 'btn alt', () => this.quit(), rrow)
 
     // Pause
     const pause = el('div', 'screen pause', '', root)
@@ -120,7 +125,7 @@ export class UI {
     btn('Resume', 'btn', () => g.pause(false), pm)
     // a round has no restart: only practice offers it
     btn('Restart hole', 'btn alt practice-only', () => (g.pause(false), g.practise(g.hole)), pm)
-    btn('Quit to menu', 'btn alt', () => g.menu(), pm)
+    btn('Quit to menu', 'btn alt', () => this.quit(), pm)
 
     // Final card
     const fin = el('div', 'screen final', '', root)
@@ -133,7 +138,10 @@ export class UI {
 
     // Buttons keep focus after a click, and Space (the shot key) would press them again.
     root.addEventListener('click', (e) => (e.target as Element).closest('button')?.blur())
+    // a test-played draft has no menu to go back to: "Edit hole" returns to the designer
+    if (g.design) choose.textContent = 'Edit hole'
     this.keys()
+    if (new URLSearchParams(location.search).has('designer')) this.designer.open()
     g.onHud = (h) => this.render(h)
     g.onEvent = (e) => this.event(e)
     this.render(g.hud())
@@ -151,6 +159,10 @@ export class UI {
     addEventListener('keydown', start, { capture: true, signal: once.signal })
     addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (this.designer.isOpen) {
+        if (e.key === 'Escape') this.designer.close()
+        return
+      }
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
       const k = e.key.toLowerCase()
       if (k === 'c') g.toggleOverview()
@@ -158,6 +170,12 @@ export class UI {
       else if (k === 'escape' && this.picking) this.pick(false)
       else if (k === 'p' || k === 'escape') g.pause(!g.paused)
     })
+  }
+
+  /** Back to the menu: a test-played draft has none, so reload cleanly instead. */
+  private quit() {
+    if (this.game.design) location.href = location.pathname
+    else this.game.menu()
   }
 
   private pick(on: boolean) {
@@ -188,7 +206,7 @@ export class UI {
 
     const best = new Score().saved.best
     this.best.textContent = best === undefined ? '' : `Best round: ${best} (${fmtPar(best - COURSE_PAR)})`
-    this.line1.textContent = `Hole ${h.hole + 1} \u00b7 ${h.name}`
+    this.line1.textContent = this.game.design ? h.name : `Hole ${h.hole + 1} \u00b7 ${h.name}`
     this.line2.textContent = `Par ${h.par} \u00b7 Stroke ${h.strokes}`
     this.ov.classList.toggle('on', h.overview)
     this.ov.setAttribute('aria-pressed', String(h.overview))
@@ -212,7 +230,7 @@ export class UI {
 
   private event(e: GameEvent) {
     if (e.type === 'intro') {
-      this.flash(this.intro, `<b>${e.name}</b><span>Hole ${e.hole + 1} \u00b7 Par ${e.par}</span>`, 1800)
+      this.flash(this.intro, `<b>${e.name}</b><span>${this.game.design ? 'Your hole' : `Hole ${e.hole + 1}`} \u00b7 Par ${e.par}</span>`, 1800)
     } else if (e.type === 'penalty') {
       this.flash(this.toast, `<b>${e.text}</b>`, 1600, 'pen')
     } else if (e.type === 'holed') {

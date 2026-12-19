@@ -1,7 +1,15 @@
-import { Color3, Engine, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, type Texture } from '@babylonjs/core'
+import { Engine } from '@babylonjs/core/Engines/engine.js'
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture.js'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
+import { Color3 } from '@babylonjs/core/Maths/math.color.js'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js'
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { Scene } from '@babylonjs/core/scene.js'
 import { buildCourse, HoleField, makeFields } from '../course/Course'
 import { scenery } from '../course/Scenery'
-import { HOLES } from '../course/Holes'
+import type { HoleDef } from '../course/Holes'
 import { makeMaterials, type Materials } from '../course/Textures'
 import { Ball, R, STEP, type BallEvent } from './Ball'
 import { GolfCamera, type Pose } from './GolfCamera'
@@ -46,6 +54,8 @@ export class Game {
   readonly engine: Engine
   readonly scene: Scene
   readonly fields: HoleField[]
+  /** test-playing a designer draft: it takes the centre plot and no records are kept */
+  readonly design: boolean
   readonly ball = new Ball()
   readonly cam: GolfCamera
   readonly shot: Shot
@@ -71,21 +81,23 @@ export class Game {
   private resting = true
   private viewBeforeOverview?: Pose
 
-  constructor(canvas: HTMLCanvasElement, engine?: Engine) {
+  constructor(canvas: HTMLCanvasElement, engine?: Engine, design?: HoleDef) {
     this.engine = engine ?? new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false }, true)
     const scene = (this.scene = new Scene(this.engine))
     this.mats = makeMaterials(scene)
     this.fields = makeFields()
+    this.design = !!design
+    if (design) this.fields[8] = new HoleField(8, design)
     buildCourse(scene, this.mats, this.fields)
     scenery(scene, this.mats)
     scene.skipPointerMovePicking = true
 
-    this.ballMesh = MeshBuilder.CreateSphere('ball', { diameter: R * 2, segments: 8 }, scene)
+    this.ballMesh = CreateSphere('ball', { diameter: R * 2, segments: 8 }, scene)
     const white = new StandardMaterial('ball', scene)
     white.diffuseColor = new Color3(1, 1, 1)
     white.emissiveColor = new Color3(0.25, 0.25, 0.25)
     this.ballMesh.material = white
-    this.shadow = MeshBuilder.CreateDisc('shadow', { radius: R * 1.1, tessellation: 12 }, scene)
+    this.shadow = CreateDisc('shadow', { radius: R * 1.1, tessellation: 12 }, scene)
     this.shadow.rotation.x = Math.PI / 2
     const dark = new StandardMaterial('shadow', scene)
     dark.diffuseColor = Color3.Black()
@@ -130,7 +142,7 @@ export class Game {
       par: f.def.par,
       strokes: this.strokes,
       card: [...this.score.holes],
-      pars: HOLES.map((h) => h.par),
+      pars: this.fields.map((f) => f.def.par),
       total: this.score.total,
       toPar: this.score.toPar,
       paused: this.paused,
@@ -248,7 +260,7 @@ export class Game {
     const f = this.field
     this.phase = 'holed'
     this.shot.enabled = false
-    const record = this.score.finish(this.hole, strokes)
+    const record = !this.design && this.score.finish(this.hole, strokes)
     this.onEvent({ type: 'holed', hole: this.hole, strokes, label: label(strokes, f.def.par), record })
     this.wait = AFTER_CUP
     this.changed()

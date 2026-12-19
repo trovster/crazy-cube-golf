@@ -172,3 +172,33 @@ canvas {
   .ui .fx, .ui .tag { --from: none !important; }
   .ui .btn:active, .ui .cell:active { transform: none; }
 }
+
+/* ---- Designer: a screen above the game (see src/ui/Designer.ts) ---- */
+.ui .designer { --s: min(92vw, 62vh); background: #1f6b3a; pointer-events: auto; z-index: 5; overflow: auto; justify-content: flex-start; }
+.ui .designer:not([hidden]) { display: flex; }
+.ui .designer .panel { max-width: 98vw; margin: auto; }
+.ui .dz-body { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 16px; margin-top: 12px; }
+.ui .dz-grid { position: relative; width: var(--s); height: var(--s); display: grid; grid-template: repeat(16, 1fr) / repeat(16, 1fr); gap: 1px; background: #101410; touch-action: none; cursor: crosshair; font-size: calc(var(--s) / 16 * 0.6); line-height: 1; }
+.ui .dz-tile { display: grid; place-items: center; background: #4a9a3c; color: #fff; text-shadow: none; font-weight: 900; }
+.ui .dz-tile[data-t=','] { background: #1f6b3a; }
+.ui .dz-tile[data-t='#'] { background: #8a8d93; box-shadow: inset 2px 2px 0 #b9bcc2, inset -2px -2px 0 #55575d; }
+.ui .dz-tile[data-t='~'] { background: #2f7fd0; }
+.ui .dz-tile[data-t='L'] { background: #e8641c; }
+.ui .dz-tile[data-t='.'], .ui .dz-tile[data-t='^'], .ui .dz-tile[data-t='v'], .ui .dz-tile[data-t='<'], .ui .dz-tile[data-t='>'] { background: #5cb84a; }
+.ui .dz-tile[data-t='T'], .ui .dz-tile[data-t='o'] { background: #5cb84a; box-shadow: inset 0 0 0 3px #ffe34d; }
+.ui .dz-tile[data-t='o'] { color: #14210f; }
+.ui .dz-ob { position: absolute; translate: -50% -50%; pointer-events: none; }
+.ui .dz-bumper { width: 4.4%; height: 4.4%; border-radius: 50%; background: #e0452a; border: 2px solid #fff; box-sizing: border-box; }
+.ui .dz-angled { width: 12.5%; height: 3.1%; background: #c9ccd2; border: 2px solid #55575d; box-sizing: border-box; }
+.ui .dz-side { display: flex; flex-direction: column; gap: 10px; width: min(92vw, 320px); text-align: left; }
+.ui .dz-palette { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ui .dz-palette .btn { min-height: 44px; padding: 0 6px; font-size: 15px; }
+.ui .dz-palette .btn[aria-pressed='true'] { --bg: #e0a82a; --hi: #ffd45e; --lo: #9a6a12; }
+.ui .dz-side label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ui .dz-side input, .ui .dz-side select, .ui .dz-copy { font: inherit; color: #14210f; text-shadow: none; background: #fff; border: 3px solid #101410; padding: 6px 8px; min-height: 44px; box-sizing: border-box; -webkit-user-select: text; user-select: text; pointer-events: auto; }
+.ui .dz-side input { width: 190px; }
+.ui .dz-copy { width: 100%; height: 120px; font-size: 12px; }
+.ui .dz-msg { min-height: 1.2em; font-size: 16px; color: #ffe34d; }
+.ui .dz-side .row { justify-content: flex-start; gap: 8px; }
+.ui .dz-side .row .btn { padding: 0 14px; font-size: 16px; }
+@media (min-aspect-ratio: 5/4) { .ui .designer { --s: min(58vw, 80vh); } }

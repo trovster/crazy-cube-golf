@@ -1,12 +1,16 @@
 import './style.css'
 import { Game } from './game/Game'
 import { UI } from './ui/UI'
+import { loadDesign } from './ui/Designer'
 
 const canvas = document.createElement('canvas')
 canvas.id = 'game'
 document.querySelector('#app')!.append(canvas)
 
-const game = new Game(canvas)
+// ?design test-plays the designer's draft in the centre plot
+const params = new URLSearchParams(location.search)
+const design = params.has('design') ? loadDesign() : null
+const game = new Game(canvas, undefined, design ?? undefined)
 new UI(game)
 
 game.engine.runRenderLoop(() => {
@@ -28,8 +32,8 @@ requestAnimationFrame(() =>
 )
 
 // Dev shortcuts: ?hole=3 practises a hole straight away; ?round starts a round.
-const params = new URLSearchParams(location.search)
-if (params.has('hole')) game.practise(Math.max(0, Math.min(8, Number(params.get('hole')) - 1)))
+if (design) game.practise(8)
+else if (params.has('hole')) game.practise(Math.max(0, Math.min(8, Number(params.get('hole')) - 1)))
 else if (params.has('round')) game.playRound()
 
 // Dev only: lets test scripts inspect and steer the game.

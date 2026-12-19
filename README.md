@@ -2,7 +2,23 @@
 
 **Square courses, chaos all round.**
 
-Crazy Cube Golf (CCG) is a Babylon.js crazy golf game: nine classic holes on square plots. Run `npm ci` and `npm run dev` with Node 24 (`.nvmrc`). `npm test` checks gameplay regressions; `npm run build` runs TypeScript and produces `dist/`.
+Crazy Cube Golf (CCG) is a Babylon.js crazy golf game: nine classic holes on square plots, played as one 3 × 3 course. Run `npm ci` and `npm run dev` with Node 24 (`.nvmrc`). `npm test` checks gameplay regressions; `npm run build` runs TypeScript and produces `dist/`.
+
+## Playing
+
+- **Shoot:** press on the ball and pull back, away from where you want it to go. The arrow turns green, yellow then red as the power rises; let go to shoot, or let go back on the ball to cancel.
+- **Look around:** drag anywhere else to orbit; pinch or scroll to zoom. Tap during a camera flight to skip it.
+- **Keyboard:** arrows or A/D aim, hold Space to charge (the power rises and falls) and release to shoot; C toggles the overview, P or Escape pauses, M mutes.
+
+Each hole has a par; after ten strokes the ball is picked up and the hole scores 11. Water or out of bounds costs a stroke and puts the ball back where it last stopped. Best rounds and hole records are kept in `localStorage` under `ccg`.
+
+## Developing
+
+- `?hole=3` practises a hole straight away; `?round` starts a round. In development `window.game` is exposed for scripts.
+- To try it on an iPad, run `npm run dev -- --host 0.0.0.0` and open the **Network** address in Safari.
+- Holes are text maps in `src/course/Holes.ts` (the legend is at the top of the file). Moving obstacles are pure functions of the clock, so play is deterministic.
+- Each hole keeps **recorded shots** that sink it within par; `npm test` replays them, so a physics or layout change that makes a hole unwinnable fails the tests. After changing a hole, find new ones with `node scripts/record-shots.mjs <hole> [period]` (the period, in seconds, of its moving obstacle, if any) and paste the printed line into the hole.
+- Artwork (logo, icons, social card, launch images) is described in `docs/artwork.md`.
 
 ## GitHub Pages
 

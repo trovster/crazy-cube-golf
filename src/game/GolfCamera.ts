@@ -1,4 +1,6 @@
-import { ArcRotateCamera, Scene, Vector3 } from '@babylonjs/core'
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import type { Scene } from '@babylonjs/core/scene.js'
 
 export interface Pose {
   target: Vector3

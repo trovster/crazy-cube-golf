@@ -1,4 +1,12 @@
-import { Color3, Matrix, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3, type ArcRotateCamera } from '@babylonjs/core'
+import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js'
+import '@babylonjs/core/Culling/ray.js' // scene.createPickingRay
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
+import { Color3 } from '@babylonjs/core/Maths/math.color.js'
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
+import type { Scene } from '@babylonjs/core/scene.js'
 import { R } from './Ball'
 
 /** A full-power pull is this share of the screen's shorter side, so it feels the same at any zoom. */
@@ -50,9 +58,9 @@ export class Shot {
     ) as Record<Band, StandardMaterial>
     // A chunky pixel arrow lying on the ground; +x points along the aim.
     this.arrow = new TransformNode('arrow', scene)
-    this.shaft = MeshBuilder.CreateBox('shaft', { width: 1, height: 0.04, depth: 0.12 }, scene)
+    this.shaft = CreateBox('shaft', { width: 1, height: 0.04, depth: 0.12 }, scene)
     this.head = [0.48, 0.32, 0.16].map((w, i) => {
-      const m = MeshBuilder.CreateBox('head', { width: 0.1, height: 0.04, depth: w }, scene)
+      const m = CreateBox('head', { width: 0.1, height: 0.04, depth: w }, scene)
       m.position.x = i * 0.1
       return m
     })
