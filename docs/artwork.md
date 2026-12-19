@@ -1,6 +1,6 @@
 # Crazy Cube Golf artwork
 
-**Crazy Cube Golf (CCG)** uses the tagline **Square courses, chaos all round.** The theme colour is `#1f6b3a`.
+**Crazy Cube Golf** uses the tagline **Square courses, chaos all round.** The theme colour is `#1f6b3a`.
 
 ## Production files
 
