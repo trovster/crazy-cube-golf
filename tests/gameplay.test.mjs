@@ -43,16 +43,36 @@ test('pull length gives the power and its colour band', () => {
   assert.equal(band(1), 'red')
 })
 
-test('every hole map is 16 × 16 with exactly one tee and one cup', () => {
+test('every hole map is 16 wide and at least 16 deep, with exactly one tee and one cup', () => {
   assert.equal(HOLES.length, 9)
   for (const h of HOLES) {
-    assert.equal(h.map.length, 16, h.name)
+    assert(h.map.length >= 16, h.name)
     for (const row of h.map) assert.equal(row.length, 16, `${h.name}: "${row}"`)
     const all = h.map.join('')
     assert.equal(all.split('T').length - 1, 1, `${h.name} tees`)
     assert.equal(all.split('o').length - 1, 1, `${h.name} cups`)
     assert.match(all, /^[,#.1-9^v<>~LToa-i]+$/, `${h.name} uses only map characters`)
   }
+})
+
+test('the holes cover the 3 × 3 course without gaps, overlap only over rough, and never touch', () => {
+  const fields = makeFields()
+  const shown = (x, z) => {
+    const here = fields.flatMap((f) => (f.tileAt(x, z) ? [{ f, t: f.tileAt(x, z) }] : []))
+    return here.find(({ t }) => t.kind !== 'rough') ?? here[0]
+  }
+  for (let x = -23.5; x < 24; x++)
+    for (let z = -23.5; z < 24; z++) {
+      const here = fields.filter((f) => f.tileAt(x, z))
+      assert(here.length, `nothing at ${x}, ${z}`)
+      assert(here.filter((f) => f.tileAt(x, z).kind !== 'rough').length <= 1, `two holes at ${x}, ${z}`)
+      const s = shown(x, z)
+      if (s.t.kind === 'rough') continue
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = shown(x + dx, z + dz)
+        assert(!n || n.t.kind === 'rough' || n.f === s.f, `${s.f.def.name} touches ${n?.f.def.name} at ${x}, ${z}`)
+      }
+    }
 })
 
 test('slopes run between the flat lanes at either end; walls stand above the lanes beside them', () => {
@@ -166,8 +186,8 @@ test('the whole course builds under NullEngine', () => {
   }
 })
 
-test('the designer accepts every real hole and the starter, and rejects broken maps', () => {
-  for (const h of HOLES) assert.equal(validate(h), null, h.name)
+test('the designer accepts every real hole that fits one plot and the starter, and rejects broken maps', () => {
+  for (const h of HOLES.filter((h) => h.map.length === 16)) assert.equal(validate(h), null, h.name)
   assert.equal(validate(starter()), null)
   const bad = (edit) => validate({ ...starter(), map: starter().map.map(edit) })
   assert.match(bad((r, i) => (i === 5 ? r.replace('.', 'T') : r)), /only one tee/)

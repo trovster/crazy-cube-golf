@@ -1,5 +1,5 @@
 /**
- * The nine holes. Each map is 16 × 16 tiles of 1 m, north at the top. One character per tile:
+ * The nine holes. Each map is 16 tiles of 1 m wide and usually 16 deep, north at the top. One character per tile:
  *
  *   ,  rough (out of bounds)       #  wall (½ m above the highest lane beside it)
  *   .  lane at level 0             1–9  lane at that level (one level = ¼ m)
@@ -36,6 +36,11 @@ export interface HoleDef {
   /** Which way the camera faces on the tee, in degrees (0 = east, 90 = north). */
   aim: number
   map: string[]
+  /**
+   * Rows the map starts north of its plot, reaching over rough in the plot beyond (which must be rough there). A map
+   * may also run deeper than 16 rows, south into the next plot's rough.
+   */
+  north?: number
   obstacles: ObstacleDef[]
   shots: RecordedShot[]
 }
@@ -197,10 +202,16 @@ export const HOLES: HoleDef[] = [
     tip: 'Full power off the ramp to clear the water.',
     par: 3,
     aim: 90,
+    // the landing green runs three rows into the volcano's plot, leaving a row of rough below the volcano
+    north: 4,
     map: [
+      rough,
       ',,,,,,,,#######,',
       ',,,,,,,,#22222#,',
+      ',,,,,,,,#22222#,',
+      ',,,,,,,,#22222#,',
       ',,,,,,,,#22o22#,',
+      ',,,,,,,,#22222#,',
       ',,,,,,,,#22222#,',
       ',,,~~~~~~~~~~~~,',
       ',,,~~~~~~~~~~~~,',
@@ -214,14 +225,16 @@ export const HOLES: HoleDef[] = [
       ',,,,,,,,,######,',
       rough, rough,
     ],
-    obstacles: [{ kind: 'jump', x0: 10, x1: 14, lip: 7, pad: 1 }],
-    shots: [[92, 1, 0], [40, 0.8, 3.95]],
+    obstacles: [{ kind: 'jump', x0: 10, x1: 14, lip: 11, pad: 2 }],
+    shots: [[90, 1, 0], [-113, 0.19, 8]],
   },
   {
     name: 'The Volcano',
     tip: 'Climb to the crater. Too soft rolls back down.',
     par: 3,
     aim: 90,
+    // four rows into the first hole's plot: one row of rough from its wall
+    north: 4,
     map: [
       ',,,abbccLccbba,,',
       ',,abcddeLeddcba,',

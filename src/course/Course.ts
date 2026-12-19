@@ -31,9 +31,10 @@ const isFlatLane = (c: string | undefined) => c !== undefined && (c === '.' || (
 
 /** Turns a text map into tiles with heights. */
 export function parseMap(map: string[]): Tile[] {
-  const at = (c: number, r: number) => (c < 0 || r < 0 || c >= PLOT || r >= PLOT ? undefined : map[r][c])
+  const rows = map.length
+  const at = (c: number, r: number) => (c < 0 || r < 0 || c >= PLOT || r >= rows ? undefined : map[r][c])
   const tiles: Tile[] = []
-  for (let r = 0; r < PLOT; r++)
+  for (let r = 0; r < rows; r++)
     for (let c = 0; c < PLOT; c++) {
       const ch = at(c, r)!
       const rock = ch >= 'a' && ch <= 'i'
@@ -42,9 +43,9 @@ export function parseMap(map: string[]): Tile[] {
       const axis = ch === '<' || ch === '>' ? 1 : ch === '^' || ch === 'v' ? 2 : 0
       tiles.push({ kind, h0: level, h1: level, axis, tee: ch === 'T' || undefined, cup: ch === 'o' || undefined })
     }
-  const tile = (c: number, r: number) => (c < 0 || r < 0 || c >= PLOT || r >= PLOT ? undefined : tiles[r * PLOT + c])
+  const tile = (c: number, r: number) => (c < 0 || r < 0 || c >= PLOT || r >= rows ? undefined : tiles[r * PLOT + c])
   // Tee and cup sit at the level of the flat lane beside them.
-  for (let r = 0; r < PLOT; r++)
+  for (let r = 0; r < rows; r++)
     for (let c = 0; c < PLOT; c++) {
       const t = tile(c, r)!
       if (!t.tee && !t.cup) continue
@@ -53,7 +54,7 @@ export function parseMap(map: string[]): Tile[] {
     }
   // Slopes run between the flat lane tiles at either end of their run.
   const flat = (t: Tile | undefined) => t && t.kind === 'lane' && t.axis === 0
-  for (let r = 0; r < PLOT; r++)
+  for (let r = 0; r < rows; r++)
     for (let c = 0; c < PLOT; c++) {
       const t = tile(c, r)!
       if (!t.axis) continue
@@ -71,7 +72,7 @@ export function parseMap(map: string[]): Tile[] {
       t.h1 = hs + ((he - hs) * a) / n
     }
   // Walls stand above the highest lane around them; water and lava sink below the lowest ground around them.
-  for (let r = 0; r < PLOT; r++)
+  for (let r = 0; r < rows; r++)
     for (let c = 0; c < PLOT; c++) {
       const t = tile(c, r)!
       if (t.kind === 'lane' || t.kind === 'rough' || t.kind === 'rock') continue
@@ -100,6 +101,8 @@ export class HoleField {
   readonly ox: number
   readonly oz: number
   readonly tiles: Tile[]
+  /** map rows: 16, or more for a hole that reaches into the plot beyond */
+  readonly rows: number
   readonly tee: V3
   readonly cup: V3
   readonly obstacles: Obstacle[] = []
@@ -110,8 +113,9 @@ export class HoleField {
     this.index = index
     const [px, pz] = PLOTS[index] ?? [1, 1]
     this.ox = px * PLOT - (PLOT * 3) / 2
-    this.oz = (PLOT * 3) / 2 - pz * PLOT
+    this.oz = (PLOT * 3) / 2 - pz * PLOT + (def.north ?? 0)
     this.tiles = parseMap(def.map)
+    this.rows = def.map.length
     const find = (key: 'tee' | 'cup'): V3 => {
       const i = this.tiles.findIndex((t) => t[key])
       const { x, z } = this.world([(i % PLOT) + 0.5, Math.floor(i / PLOT) + 0.5])
@@ -129,11 +133,11 @@ export class HoleField {
   }
 
   get centre() {
-    return this.world([PLOT / 2, PLOT / 2])
+    return this.world([PLOT / 2, this.rows / 2])
   }
 
   tile(c: number, r: number): Tile | undefined {
-    return c < 0 || r < 0 || c >= PLOT || r >= PLOT ? undefined : this.tiles[r * PLOT + c]
+    return c < 0 || r < 0 || c >= PLOT || r >= this.rows ? undefined : this.tiles[r * PLOT + c]
   }
 
   tileAt(x: number, z: number) {
@@ -243,12 +247,20 @@ const SIDE: Record<Kind, MaterialName> = { lane: 'dirt', wall: 'stone', water: '
 export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], course: Theme = theme()) {
   const m = new Mesher()
   const half = (PLOT * 3) / 2
+  // The tile that shows at a point. A hole may reach into the plot beside it, over that plot's rough: its tile wins.
+  const cover = (x: number, z: number) => {
+    let shown: { f: HoleField; t: Tile } | undefined
+    for (const f of fields) {
+      const t = f.tileAt(x, z)
+      if (t && (!shown || shown.t.kind === 'rough')) shown = { f, t }
+    }
+    return shown
+  }
   // Height of any tile edge in the course, for culling faces between neighbours (outside the course: flat ground at 0).
-  const fieldAt = (x: number, z: number) => fields.find((f) => x >= f.ox && x < f.ox + PLOT && z <= f.oz && z > f.oz - PLOT)
   const topAt = (x: number, z: number) => {
-    const f = fieldAt(x, z)
-    const t = f?.tileAt(x, z)
-    if (!f || !t) return 0
+    const shown = cover(x, z)
+    if (!shown) return 0
+    const { f, t } = shown
     const c = Math.floor(x - f.ox)
     const r = Math.floor(f.oz - z)
     return visTop(t, Math.min(1, Math.max(0, x - f.ox - c)), Math.min(1, Math.max(0, f.oz - z - r)))
@@ -256,12 +268,13 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], 
   const visTop = (t: Tile, fx: number, fz: number) => tileHeight(t, fx, fz) + (t.kind === 'water' || t.kind === 'lava' ? SURFACE : 0)
 
   for (const f of fields)
-    for (let r = 0; r < PLOT; r++)
+    for (let r = 0; r < f.rows; r++)
       for (let c = 0; c < PLOT; c++) {
         const t = f.tile(c, r)!
         const x0 = f.ox + c
         const x1 = x0 + 1
         const z0 = f.oz - r // north edge
+        if (cover(x0 + 0.5, z0 - 0.5)?.t !== t) continue
         const z1 = z0 - 1 // south edge
         const h = (fx: number, fz: number) => visTop(t, fx, fz)
         const tint = t.kind === 'lane' ? ((c + r) % 2 ? 1 : 0.88) * (t.tee ? 1.12 : 1) : 1
@@ -310,14 +323,14 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], 
     m.box('white', f.cup.x - 0.03, f.cup.y, f.cup.z - 0.03, f.cup.x + 0.03, f.cup.y + 1.4, f.cup.z + 0.03)
     m.box('flag', f.cup.x + 0.03, f.cup.y + 1.05, f.cup.z - 0.02, f.cup.x + 0.5, f.cup.y + 1.38, f.cup.z + 0.02)
   }
-  if (course.id !== 'carpet') scatterTrees(scene, mats, m, fields, topAt, course.id === 'seaside')
+  if (course.id !== 'carpet') scatterTrees(scene, mats, m, fields, topAt, cover, course.id === 'seaside')
   // Night: a lamp post wherever four plots meet on open ground.
   if (course.id === 'night')
     for (let i = 0; i <= 3; i++)
       for (let j = 0; j <= 3; j++) {
         const x = i * PLOT - half
         const z = j * PLOT - half
-        if ([[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]].some(([dx, dz]) => (fieldAt(x + dx, z + dz)?.tileAt(x + dx, z + dz)?.kind ?? 'rough') !== 'rough')) continue
+        if ([[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]].some(([dx, dz]) => (cover(x + dx, z + dz)?.t.kind ?? 'rough') !== 'rough')) continue
         m.box('iron', x - 0.08, 0, z - 0.08, x + 0.08, 2.4, z + 0.08)
         m.box('lamp', x - 0.25, 2.4, z - 0.25, x + 0.25, 2.9, z + 0.25)
       }
@@ -334,7 +347,7 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], 
 }
 
 /** Blocky trees on open rough, away from the lanes, and in the meadow around the course. */
-function scatterTrees(scene: Scene, mats: Materials, m: Mesher, fields: HoleField[], topAt: (x: number, z: number) => number, palms = false) {
+function scatterTrees(scene: Scene, mats: Materials, m: Mesher, fields: HoleField[], topAt: (x: number, z: number) => number, cover: (x: number, z: number) => { t: Tile } | undefined, palms = false) {
   const r = rng(42)
   const tree = (x: number, z: number, m: Mesher) => {
     if (palms) {
@@ -352,10 +365,12 @@ function scatterTrees(scene: Scene, mats: Materials, m: Mesher, fields: HoleFiel
     m.box('leaves', x - 0.2, trunk + 1, z - 0.2, x + 1.2, trunk + 1.8, z + 1.2)
   }
   for (const f of fields)
-    for (let row = 1; row < PLOT - 2; row++)
+    for (let row = 1; row < f.rows - 2; row++)
       for (let col = 1; col < PLOT - 2; col++) {
         let clear = true
-        for (let dr = -2; dr <= 3 && clear; dr++) for (let dc = -2; dc <= 3 && clear; dc++) if (f.tile(col + dc, row + dr)?.kind !== 'rough') clear = false
+        for (let dr = -2; dr <= 3 && clear; dr++)
+          for (let dc = -2; dc <= 3 && clear; dc++)
+            if (f.tile(col + dc, row + dr)?.kind !== 'rough' || cover(f.ox + col + dc + 0.5, f.oz - row - dr - 0.5)?.t.kind !== 'rough') clear = false
         if (!clear || r() >= 0.12) continue
         // trees on the course are meshes of their own, so one can fade when it stands between the camera and the ball
         const own = new Mesher()
