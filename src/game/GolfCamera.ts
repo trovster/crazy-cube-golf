@@ -51,7 +51,7 @@ export class GolfCamera {
       upperRadiusLimit: 40,
       panningSensibility: 0,
       wheelDeltaPercentage: 0.01,
-      pinchDeltaPercentage: 0.004,
+      useNaturalPinchZoom: true, // the ground under the fingers stays under them
       angularSensibilityX: 2000,
       angularSensibilityY: 2000,
       minZ: 0.1,

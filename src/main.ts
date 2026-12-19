@@ -21,6 +21,8 @@ game.engine.runRenderLoop(() => {
   game.scene.render()
 })
 addEventListener('resize', () => game.engine.resize())
+// iPad Safari ignores user-scalable=no: stop a pinch on the HUD zooming the page (the camera handles its own pinch)
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, (e) => e.preventDefault())
 
 // Loading screen (inline in index.html): fill its bar and fade it out once the first frames are up.
 const splash = document.getElementById('splash')

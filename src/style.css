@@ -8,6 +8,8 @@ body {
   background: #1f6b3a;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #app {
@@ -25,6 +27,7 @@ canvas {
 
 /* ---- UI overlay: blocky, bevelled, flat colours. Clicks pass through to the canvas except on buttons and panels. ---- */
 .ui {
+  touch-action: manipulation; /* no double-tap zoom on buttons */
   --slot: clamp(36px, min(9vw, 13vh), 84px);
   --ts: 2px 2px 0 rgba(0, 0, 0, 0.45);
   --bg: #3a3e46;
