@@ -47,7 +47,7 @@ The following Pillow recipe uses the original image sizes above. Save the genera
 ```python
 import os
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 source = Path(os.environ['ART_DIR'])
 ui = Path('public/assets/ui')
@@ -70,15 +70,45 @@ draw.text(((2200-l-r)/2, (234-t-b)/2), tag, font=font, fill='#fff9dd')
 logo.alpha_composite(strip.resize((1100, 120), scale), (0, 440))
 logo.save(ui / 'logo.webp', quality=91, method=5)
 
-art = Image.open(source / 'course.png')
-card = Image.new('RGB', (1200, 630))
-# Give the lettering more room in the sky without covering the near-left green.
-card.paste(art.crop((0, 0, 500, 907)).resize((445, 580), scale), (0, 50))
-card.paste(art.crop((500, 0, 1734, 907)).resize((755, 580), scale), (445, 50))
-sky = card.crop((0, 50, 1200, 51)).resize((1200, 50)).filter(ImageFilter.GaussianBlur(6))
-card.paste(sky, (0, 0))
-brand = logo.resize((442, 225), scale)
-card.paste(brand, (32, 191), brand)
+art = Image.open(source / 'course.png').convert('RGB')
+W, H = art.size
+
+def sky_behind(box):
+    x0, y0, x1, y1 = box
+    left = art.crop((x0, y0, x0 + 1, y1)).resize((x1 - x0, y1 - y0))
+    right = art.crop((x1 - 1, y0, x1, y1)).resize((x1 - x0, y1 - y0))
+    return Image.composite(right, left, Image.linear_gradient('L').rotate(90).resize((x1 - x0, y1 - y0)))
+
+# Paint out the cloud cut by the right edge; lift the one the title would hide to fly it on the right.
+art.paste(art.crop((1618, 63, W, 64)).resize((W - 1618, 63)), (1618, 0))
+CLOUD = (24, 124, 224, 179)
+behind = sky_behind(CLOUD)
+cloud = art.crop(CLOUD)
+cloud_matte = ImageChops.difference(cloud, behind).convert('L').point(lambda v: max(0, min(255, (v - 10) * 6)))
+art.paste(behind, CLOUD[:2])
+# Keep the title and the island 72 px in from the sides: the island (x 512-1725 in the art) is scaled to 0.6 with
+# its right edge on the margin and its dirt running off the bottom; the sky is stretched out from the art's edges.
+s, island_right = 0.6, 1128
+L, T = round(island_right / s - 1725), round(630 / s - H)
+R = round(1200 / s) - L - W
+big = Image.new('RGB', (L + W + R, T + H))
+big.paste(art, (L, T))
+big.paste(art.crop((0, 0, 1, H)).resize((L, H)), (0, T))
+big.paste(art.crop((W - 1, 0, W, H)).resize((R, H)), (L + W, T))
+big.paste(art.crop((0, 0, W, 1)).resize((W, T)), (L, 0))
+big.paste(art.getpixel((0, 0)), (0, 0, L, T))
+big.paste(art.getpixel((W - 1, 0)), (L + W, 0, L + W + R, T))
+card = big.resize((1200, 630), scale)
+edge = Image.new('L', card.size, 255)
+ImageDraw.Draw(edge).rectangle((L * s + 12, T * s + 12, (L + W) * s - 12, 630), fill=0)
+card = Image.composite(card.filter(ImageFilter.GaussianBlur(10)), card, edge.filter(ImageFilter.GaussianBlur(10)))
+glow = Image.new('L', card.size)
+ImageDraw.Draw(glow).rectangle((0, 0, round(L * s) + 120, round(T * s) + 110), fill=255)
+card = Image.composite(card.filter(ImageFilter.GaussianBlur(45)), card, glow.filter(ImageFilter.GaussianBlur(50)))
+size = (round(cloud.width * s), round(cloud.height * s))
+card.paste(cloud.resize(size, scale), (1008, 40), cloud_matte.resize(size, scale))
+brand = logo.resize((400, 204), scale)
+card.paste(brand, (72, 150), brand)
 out = Path('public/assets/img/og-image.jpg')
 card.save(out, quality=89, optimize=True, subsampling=2, progressive=True)
 assert out.stat().st_size < 250_000
