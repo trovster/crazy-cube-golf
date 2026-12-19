@@ -59,14 +59,12 @@ export class Shot {
     // A chunky pixel arrow lying on the ground; +x points along the aim.
     this.arrow = new TransformNode('arrow', scene)
     this.shaft = CreateBox('shaft', { width: 1, height: 0.04, depth: 0.12 }, scene)
-    this.head = [0.48, 0.32, 0.16].map((w, i) => {
-      const m = CreateBox('head', { width: 0.1, height: 0.04, depth: w }, scene)
-      m.position.x = i * 0.1
-      return m
-    })
+    // a stepped chevron, wide at the back, so it reads as an arrow even from a low camera
+    this.head = [0.72, 0.54, 0.36, 0.18].map((w) => CreateBox('head', { width: 0.18, height: 0.04, depth: w }, scene))
     for (const m of [this.shaft, ...this.head]) {
       m.parent = this.arrow
       m.isPickable = false
+      m.renderingGroupId = 1 // drawn over walls, so the aim is never hidden
     }
     this.arrow.setEnabled(false)
 
@@ -183,7 +181,7 @@ export class Shot {
     this.arrow.rotation.y = -this.angle
     this.shaft.scaling.x = len
     this.shaft.position.x = R + 0.05 + len / 2
-    this.head.forEach((m, i) => (m.position.x = R + 0.05 + len + i * 0.1))
+    this.head.forEach((m, i) => (m.position.x = R + 0.05 + len + 0.09 + i * 0.18))
     const mat = this.mats[band(this.power)]
     for (const m of [this.shaft, ...this.head]) m.material = mat
   }
