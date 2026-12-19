@@ -94,7 +94,7 @@ test('a red-power shot never passes through a wall', () => {
 
 test('green power stalls in the loop and rolls back; yellow goes round', () => {
   const hole = new HoleField(3)
-  const loopZ = hole.world([12.5, 7.5]).z
+  const loopZ = hole.world([12.5, 8]).z
   for (const [power, round] of [[0.35, false], [0.4, false], [0.45, true], [0.6, true]]) {
     const { path } = roll(hole, -90, power)
     const enter = path.findIndex(([, , s]) => s === 'script')

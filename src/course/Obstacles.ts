@@ -3,7 +3,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
 import type { Scene } from '@babylonjs/core/scene.js'
-import { R, type Ball, type Script } from '../game/Ball'
+import { R, type Ball } from '../game/Ball'
 import type { Ground, HoleField } from './Course'
 import { Mesher } from './Course'
 import type { ObstacleDef, Pt } from './Holes'
@@ -216,13 +216,20 @@ class Angled implements Obstacle {
 }
 
 /** Entry speed that just carries the ball round the loop: green power stalls, yellow goes over the top. */
-export const LOOP_SPEED = 2.5
+export const LOOP_SPEED = 2.64
 const LOOP_R = 0.8
 
-/** A vertical loop across the lane, running south. The ball follows the curve if fast enough, otherwise rolls back. */
+/**
+ * A loop-the-loop bridging two blocks over water, running south. The ball leaves the edge of the block one metre
+ * north of `at`, runs onto the deck, goes round the loop if fast enough (otherwise it rolls back to where it came
+ * from) and lands on the block one metre south.
+ */
 class Loop implements Obstacle {
   private x: number
+  /** world z of the loop's centre, the entry edge (north) and the exit edge (south) */
   private z: number
+  private z0: number
+  private z1: number
   private base: number
   /** gravity round the loop, chosen so LOOP_SPEED just reaches the top with contact */
   private g = (LOOP_SPEED * LOOP_SPEED) / (5 * LOOP_R)
@@ -231,28 +238,37 @@ class Loop implements Obstacle {
     const w = f.world(at)
     this.x = w.x
     this.z = w.z
-    this.base = f.ground(w.x, w.z, 0).h
+    this.z0 = w.z + 1
+    this.z1 = w.z - 1
+    this.base = f.ground(w.x, this.z0 + 0.5, 0).h
   }
 
   trigger(ball: Ball) {
-    if (ball.state !== 'roll' || ball.vz > -0.2 || Math.abs(ball.x - this.x) > 0.5 || ball.z > this.z + 0.02 || ball.z < this.z - 0.15) return false
-    const vin = ball.speed
+    if (ball.state !== 'roll' || ball.vz >= 0 || Math.abs(ball.x - this.x) > 0.5 || ball.z > this.z0 + 0.02 || ball.z < this.z0 - 0.15) return false
+    const vin = Math.max(ball.speed, 0.3)
     const round = vin >= LOOP_SPEED
-    let phi = 0
+    const C = TAU * LOOP_R
+    // distance along the track from the entry edge: one metre of deck, the circle, one more metre of deck
+    let s = 0
     let dir = 1
-    const script: Script = {
+    ball.follow({
       step: (b, dt) => {
-        const v2 = vin * vin - 2 * this.g * LOOP_R * (1 - Math.cos(phi))
-        if (dir > 0 && (v2 < 0.04 || (!round && phi > Math.PI * 0.8))) dir = -1
-        phi += (dir * Math.sqrt(Math.max(v2, 0.04)) * dt) / LOOP_R
-        if (phi >= TAU) return b.release(this.x, this.base, this.z - 0.16, 0, -vin * 0.9)
-        if (phi <= 0) return b.release(this.x, this.base, this.z + 0.05, 0, vin * 0.8)
+        let v = vin
+        if (s > 1 && s < 1 + C) {
+          const phi = (s - 1) / LOOP_R
+          const v2 = vin * vin - 2 * this.g * LOOP_R * (1 - Math.cos(phi))
+          if (dir > 0 && (v2 < 0.04 || (!round && phi > Math.PI * 0.8))) dir = -1
+          v = Math.sqrt(Math.max(v2, 0.04))
+        }
+        s += dir * v * dt
+        if (s >= 2 + C) return b.release(this.x, this.base, this.z1 - 0.05, 0, -vin * 0.9)
+        if (s <= 0) return b.release(this.x, this.base, this.z0 + 0.05, 0, vin * 0.8)
+        const phi = Math.min(Math.max((s - 1) / LOOP_R, 0), TAU)
         b.x = this.x
-        b.z = this.z - LOOP_R * Math.sin(phi)
+        b.z = s < 1 ? this.z0 - s : s > 1 + C ? this.z - (s - 1 - C) : this.z - LOOP_R * Math.sin(phi)
         b.y = this.base + LOOP_R * (1 - Math.cos(phi))
       },
-    }
-    ball.follow(script)
+    })
     return true
   }
 
@@ -266,9 +282,17 @@ class Loop implements Obstacle {
       seg.position.set(this.x, cy - (rr + 0.04) * Math.cos(a), this.z - (rr + 0.04) * Math.sin(a))
       seg.rotation.x = a
     }
-    for (const dx of [-0.35, 0.35]) {
-      const post = block(scene, mats, 'log', 0.12, cy - this.base, 0.12)
-      post.position.set(this.x + dx, this.base + (cy - this.base) / 2, this.z)
+    // the deck from block to block, and its rails
+    const deck = block(scene, mats, 'orange', 0.56, 0.08, this.z0 - this.z1)
+    deck.position.set(this.x, this.base - 0.04, this.z)
+    for (const dx of [-0.31, 0.31]) {
+      const rail = block(scene, mats, 'yellow', 0.06, 0.1, this.z0 - this.z1)
+      rail.position.set(this.x + dx, this.base + 0.01, this.z)
+    }
+    // legs down into the water
+    for (const dx of [-0.36, 0.36]) {
+      const post = block(scene, mats, 'log', 0.12, cy - this.base + 0.5, 0.12)
+      post.position.set(this.x + dx, this.base - 0.5 + (cy - this.base + 0.5) / 2, this.z)
     }
   }
 }
