@@ -1,40 +1,39 @@
 import './style.css'
-import { ArcRotateCamera, Color3, Color4, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, Vector3 } from '@babylonjs/core'
+import { Game } from './game/Game'
+import { UI } from './ui/UI'
 
 const canvas = document.createElement('canvas')
+canvas.id = 'game'
 document.querySelector('#app')!.append(canvas)
 
-const engine = new Engine(canvas, true)
-const scene = new Scene(engine)
-scene.clearColor = new Color4(0.55, 0.82, 0.95, 1)
-new HemisphericLight('sun', new Vector3(0.3, 1, 0.2), scene)
+const game = new Game(canvas)
+new UI(game)
 
-const paint = (name: string, hex: string) => Object.assign(new StandardMaterial(name, scene), { diffuseColor: Color3.FromHexString(hex) })
+game.engine.runRenderLoop(() => {
+  game.update(game.engine.getDeltaTime() / 1000)
+  game.scene.render()
+})
+addEventListener('resize', () => game.engine.resize())
 
-// Placeholder hole: one square green with walls, a ball and a cup. PLAN.md milestone 1 replaces this.
-const green = MeshBuilder.CreateBox('green', { width: 8, depth: 8, height: 0.4 }, scene)
-green.position.y = -0.2
-green.material = paint('grass', '#3fae4f')
-const wood = paint('wall', '#c8743a')
-for (const [x, z, w, d] of [[0, 4.1, 8.4, 0.2], [0, -4.1, 8.4, 0.2], [4.1, 0, 0.2, 8], [-4.1, 0, 0.2, 8]]) {
-  const wall = MeshBuilder.CreateBox('wall', { width: w, depth: d, height: 0.3 }, scene)
-  wall.position.set(x, 0.15, z)
-  wall.material = wood
-}
-const cup = MeshBuilder.CreateCylinder('cup', { diameter: 0.4, height: 0.01 }, scene)
-cup.position.set(0, 0.005, 3)
-cup.material = paint('cup', '#111111')
-const ball = MeshBuilder.CreateSphere('ball', { diameter: 0.25 }, scene)
-ball.position.set(0, 0.125, -3)
-ball.material = paint('ball', '#ffffff')
+// Loading screen (inline in index.html): fill its bar and fade it out once the first frames are up.
+const splash = document.getElementById('splash')
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    document.getElementById('splash-fill')?.style.setProperty('width', '100%')
+    setTimeout(() => {
+      splash?.style.setProperty('opacity', '0')
+      setTimeout(() => splash?.remove(), 350)
+    }, 250)
+  }),
+)
 
-// Behind the ball, looking at the cup. Drag to orbit, wheel/pinch to zoom.
-const camera = new ArcRotateCamera('camera', -Math.PI / 2, 1, 9, ball.position, scene)
-Object.assign(camera, { lowerBetaLimit: 0.2, upperBetaLimit: 1.4, lowerRadiusLimit: 3, upperRadiusLimit: 25 })
-camera.attachControl(canvas, true)
+// Dev shortcuts: ?hole=3 practises a hole straight away; ?round starts a round.
+const params = new URLSearchParams(location.search)
+if (params.has('hole')) game.practise(Math.max(0, Math.min(8, Number(params.get('hole')) - 1)))
+else if (params.has('round')) game.playRound()
 
-engine.runRenderLoop(() => scene.render())
-addEventListener('resize', () => engine.resize())
+// Dev only: lets test scripts inspect and steer the game.
+if (import.meta.env.DEV) Object.assign(window, { game })
 
 // Offline: sw.js (emitted by the build) precaches the whole game. Needs https or localhost.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
