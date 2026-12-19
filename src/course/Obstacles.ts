@@ -175,7 +175,7 @@ class Bumper implements Obstacle {
 
   build(scene: Scene, mats: Materials) {
     this.mesh = CreateCylinder('bumper', { diameter: Bumper.R * 2, height: 0.45, tessellation: 8 }, scene)
-    this.mesh.material = mats.red
+    this.mesh.material = mats.bumper
     this.mesh.position.set(this.x, this.base + 0.225, this.z)
     const cap = CreateCylinder('cap', { diameter: Bumper.R * 1.4, height: 0.1, tessellation: 8 }, scene)
     cap.material = mats.white
@@ -454,11 +454,10 @@ class Volcano implements Obstacle {
   build(scene: Scene, mats: Materials) {
     const { ox, oz } = this.f
     const m = new Mesher()
-    // ponytail: hand-placed steps; the graphics pass can shape a proper cone
     for (let k = 0; k < 4; k++) {
       const h = 0.6 + k * 0.5
       const pad = 3 - k * 0.7
-      m.box('basalt', ox + 10 - pad, 0, oz - 10 + k * 1.2, ox + 15 + Math.min(pad, 1), h, oz - 0.0, 1 - k * 0.05)
+      m.box('basalt', ox + 10 - pad, 0, oz - 10 + k * 1.2, ox + 15 + Math.min(pad, 1), h, oz - 0.0, 1 - k * 0.05, k === 3 ? 'magma' : 'basalt')
     }
     m.build(scene, mats, 'volcano')
   }

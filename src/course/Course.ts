@@ -268,7 +268,7 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], 
         const gx = t.axis === 1 ? t.h1 - t.h0 : 0
         const gz = t.axis === 2 ? -(t.h1 - t.h0) : 0
         const len = Math.hypot(gx, 1, gz)
-        m.quad(TOP[t.kind], [[x0, h(0, 0), z0], [x1, h(1, 0), z0], [x1, h(1, 1), z1], [x0, h(0, 1), z1]], [-gx / len, 1 / len, -gz / len], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], tint)
+        m.quad(t.tee ? 'mat' : TOP[t.kind], [[x0, h(0, 0), z0], [x1, h(1, 0), z0], [x1, h(1, 1), z1], [x0, h(0, 1), z1]], [-gx / len, 1 / len, -gz / len], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], tint)
         // Sides where this column stands above its neighbour (sampled just across the edge).
         const e = 1e-3
         const sides: [number, number, number, number, number[], [number, number], [number, number]][] = [
@@ -307,7 +307,7 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], 
     cup.position.set(f.cup.x, f.cup.y + 0.006, f.cup.z)
     cup.material = hole
     m.box('white', f.cup.x - 0.03, f.cup.y, f.cup.z - 0.03, f.cup.x + 0.03, f.cup.y + 1.4, f.cup.z + 0.03)
-    m.box('red', f.cup.x + 0.03, f.cup.y + 1.05, f.cup.z - 0.02, f.cup.x + 0.5, f.cup.y + 1.38, f.cup.z + 0.02)
+    m.box('flag', f.cup.x + 0.03, f.cup.y + 1.05, f.cup.z - 0.02, f.cup.x + 0.5, f.cup.y + 1.38, f.cup.z + 0.02)
   }
   if (course.id !== 'carpet') scatterTrees(m, fields, topAt, course.id === 'seaside')
   // Night: a lamp post wherever four plots meet on open ground.
