@@ -110,6 +110,7 @@ canvas {
 .ui .info b, .ui .info span { display: block; }
 .ui .info span { font-size: 15px; color: #d5d9e0; }
 .ui .tools { position: absolute; top: var(--top); right: var(--right); display: flex; gap: 8px; }
+.ui .tools .edit { min-height: 48px; font-size: 17px; padding: 0 16px; }
 .ui .bar { position: absolute; left: 50%; bottom: var(--bottom); translate: -50% 0; }
 .ui .slots { display: flex; gap: 4px; padding: 4px; background: rgba(16, 20, 16, 0.55); }
 .ui .slot {

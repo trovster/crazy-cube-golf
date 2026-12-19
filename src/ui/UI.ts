@@ -108,6 +108,9 @@ export class UI {
     this.line1 = el('b', '', '', info)
     this.line2 = el('span', '', '', info)
     const tools = el('div', 'tools', '', hud)
+    // test-playing a draft: back to the designer at any time, finished or not
+    const edit = () => void (location.search = 'designer')
+    if (g.design) btn('Edit hole', 'btn alt edit', edit, tools)
     const tool = (name: string, icon: string, fn: () => void) => {
       const b = btn(icon, 'btn alt ib', fn, tools)
       b.setAttribute('aria-label', name)
@@ -125,7 +128,7 @@ export class UI {
     const rrow = el('div', 'row', '', this.result)
     btn('Again', 'btn', () => g.practise(g.hole), rrow)
     const choose = btn('Choose hole', 'btn alt', () => {
-      if (g.design) return void (location.search = 'designer')
+      if (g.design) return edit()
       this.picking = true
       this.buildPicker()
       g.menu()
@@ -136,6 +139,7 @@ export class UI {
     const pause = el('div', 'screen pause', '', root)
     const pm = el('div', 'panel', '<h2>Paused</h2>', pause)
     btn('Resume', 'btn', () => g.pause(false), pm)
+    if (g.design) btn('Edit hole', 'btn alt', edit, pm)
     // a round has no restart: only practice offers it
     btn('Restart hole', 'btn alt practice-only', () => (g.pause(false), g.practise(g.hole)), pm)
     btn('Quit to menu', 'btn alt', () => this.quit(), pm)
