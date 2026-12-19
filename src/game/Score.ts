@@ -20,21 +20,25 @@ interface Saved {
   holes: Record<number, number>
 }
 
-const KEY = 'ccg'
-
-function load(): Saved {
+function load(key: string): Saved {
   try {
-    return { holes: {}, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return { holes: {}, ...JSON.parse(localStorage.getItem(key) ?? '{}') }
   } catch {
     return { holes: {} }
   }
 }
 
-/** One round's card, plus best rounds and per-hole records kept in localStorage under "ccg". */
+/** One round's card, plus best rounds and per-hole records kept in localStorage ("ccg" for the meadow course). */
 export class Score {
   /** strokes per hole (null until played) */
   holes: (number | null)[] = PAR.map(() => null)
-  saved = load()
+  readonly key: string
+  saved: Saved
+
+  constructor(key = 'ccg') {
+    this.key = key
+    this.saved = load(key)
+  }
 
   get total() {
     return this.holes.reduce<number>((a, b) => a + (b ?? 0), 0)
@@ -65,7 +69,7 @@ export class Score {
 
   private save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(this.saved))
+      localStorage.setItem(this.key, JSON.stringify(this.saved))
     } catch {
       // private browsing or storage full: records are a bonus
     }

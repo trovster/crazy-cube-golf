@@ -1,4 +1,5 @@
 import { HOLES, PLOTS } from '../course/Holes'
+import { COURSE_KEY, THEMES } from '../course/Themes'
 import type { Game, GameEvent, Hud } from '../game/Game'
 import { Designer } from './Designer'
 import { COURSE_PAR, label, Score } from '../game/Score'
@@ -81,6 +82,18 @@ export class UI {
     btn('Play 9 holes', 'btn', () => g.playRound(), row)
     btn('Practise a hole', 'btn alt', () => this.pick(true), row)
     btn('Design a hole', 'btn alt', () => this.designer.open(), row)
+    // The course: the same nine holes dressed differently. Choosing one reloads with it.
+    const courses = el('div', 'row courses', '', land)
+    courses.setAttribute('role', 'group')
+    courses.setAttribute('aria-label', 'Course')
+    for (const t of THEMES) {
+      const b = btn(t.name, 'btn alt small', () => {
+        localStorage.setItem(COURSE_KEY, t.id)
+        location.href = location.pathname
+      }, courses)
+      b.title = t.blurb
+      b.setAttribute('aria-pressed', String(t.id === g.theme.id))
+    }
     this.best = el('p', 'best', '', land)
 
     const picker = el('div', 'screen picker', '', root)
@@ -186,7 +199,7 @@ export class UI {
 
   /** The nine holes laid out as they sit on the course, with saved bests. */
   private buildPicker() {
-    const saved = new Score().saved.holes
+    const saved = new Score(this.game.theme.store).saved.holes
     this.grid.replaceChildren()
     HOLES.forEach((h, i) => {
       const [col, row] = PLOTS[i]
@@ -204,7 +217,7 @@ export class UI {
     d.mode = h.mode
     d.paused = String(h.paused)
 
-    const best = new Score().saved.best
+    const best = new Score(this.game.theme.store).saved.best
     this.best.textContent = best === undefined ? '' : `Best round: ${best} (${fmtPar(best - COURSE_PAR)})`
     this.line1.textContent = this.game.design ? h.name : `Hole ${h.hole + 1} \u00b7 ${h.name}`
     this.line2.textContent = `Par ${h.par} \u00b7 Stroke ${h.strokes}`

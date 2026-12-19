@@ -89,6 +89,8 @@ canvas {
 
 .ui .landing .logo { width: min(72vw, 560px, 64vh); height: auto; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.3)); }
 .ui .best { font-size: 20px; }
+.ui .courses .btn.small { min-height: 40px; padding: 0 14px; font-size: 16px; }
+.ui .courses .btn[aria-pressed='true'] { --bg: #d9a52b; --hi: #f3cf6a; --lo: #8a6512; }
 .ui .picker .panel { width: min(94vw, 640px); }
 .ui .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ui .head h2 { margin: 0; }

@@ -2,6 +2,7 @@ import './style.css'
 import { Game } from './game/Game'
 import { UI } from './ui/UI'
 import { loadDesign } from './ui/Designer'
+import { COURSE_KEY, theme } from './course/Themes'
 
 const canvas = document.createElement('canvas')
 canvas.id = 'game'
@@ -10,7 +11,9 @@ document.querySelector('#app')!.append(canvas)
 // ?design test-plays the designer's draft in the centre plot
 const params = new URLSearchParams(location.search)
 const design = params.has('design') ? loadDesign() : null
-const game = new Game(canvas, undefined, design ?? undefined)
+// the course chosen on the landing page (or ?course=night)
+const course = theme(params.get('course') ?? localStorage.getItem(COURSE_KEY))
+const game = new Game(canvas, { design: design ?? undefined, course })
 new UI(game)
 
 game.engine.runRenderLoop(() => {

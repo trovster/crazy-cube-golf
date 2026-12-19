@@ -10,6 +10,7 @@ import { Scene } from '@babylonjs/core/scene.js'
 import { buildCourse, HoleField, makeFields } from '../course/Course'
 import { scenery } from '../course/Scenery'
 import type { HoleDef } from '../course/Holes'
+import { theme, type Theme } from '../course/Themes'
 import { makeMaterials, type Materials } from '../course/Textures'
 import { Ball, R, STEP, type BallEvent } from './Ball'
 import { GolfCamera, type Pose } from './GolfCamera'
@@ -56,10 +57,11 @@ export class Game {
   readonly fields: HoleField[]
   /** test-playing a designer draft: it takes the centre plot and no records are kept */
   readonly design: boolean
+  readonly theme: Theme
   readonly ball = new Ball()
   readonly cam: GolfCamera
   readonly shot: Shot
-  score = new Score()
+  score: Score
   phase: Phase = 'menu'
   mode: Mode = 'round'
   hole = 0
@@ -81,7 +83,10 @@ export class Game {
   private resting = true
   private viewBeforeOverview?: Pose
 
-  constructor(canvas: HTMLCanvasElement, engine?: Engine, design?: HoleDef) {
+  constructor(canvas: HTMLCanvasElement, { engine, design, course = theme() }: { engine?: Engine; design?: HoleDef; course?: Theme } = {}) {
+    this.theme = course
+    this.score = new Score(course.store)
+    this.ball.grip = course.grip
     this.engine = engine ?? new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false }, true)
     const scene = (this.scene = new Scene(this.engine))
     this.mats = makeMaterials(scene)
@@ -158,14 +163,14 @@ export class Game {
   /** Start a full round of nine holes, flying down from the course view to the first tee. */
   playRound() {
     this.mode = 'round'
-    this.score = new Score()
+    this.score = new Score(this.theme.store)
     this.startHole(0)
   }
 
   /** Play one hole on its own. */
   practise(hole: number) {
     this.mode = 'practice'
-    this.score = new Score()
+    this.score = new Score(this.theme.store)
     this.startHole(hole)
   }
 

@@ -43,6 +43,8 @@ export class Ball {
   script: Script | null = null
   /** seconds without moving */
   still = 0
+  /** rolling resistance multiplier for the course surface: below 1 (carpet) rolls further */
+  grip = 1
   private lipped = false
   onEvent: (e: BallEvent, v: number) => void = () => {}
 
@@ -101,7 +103,7 @@ export class Ball {
       this.vx -= g.gx * k
       this.vz -= g.gz * k
       const sp = this.speed
-      const slow = (FRICTION + DRAG * sp) * dt
+      const slow = (FRICTION * this.grip + DRAG * sp) * dt
       const f = sp <= slow ? 0 : (sp - slow) / sp
       this.vx *= f
       this.vz *= f

@@ -14,8 +14,9 @@ const { label, MAX_STROKES } = await server.ssrLoadModule('/src/game/Score.ts')
 after(() => server.close())
 
 /** A ball on a hole's tee (or a given spot), stepped until it settles. */
-function roll(hole, angle, power, { at = hole.tee, t = 0, seconds = 20 } = {}) {
+function roll(hole, angle, power, { at = hole.tee, t = 0, seconds = 20, grip = 1 } = {}) {
   const ball = new Ball()
+  ball.grip = grip
   const events = []
   ball.onEvent = (e) => events.push(e)
   ball.place(at.x, at.y, at.z)
@@ -69,6 +70,13 @@ test('a ball on flat ground slows to a stop', () => {
   const { ball } = roll(hole, 0, 0.2)
   assert(ball.atRest)
   assert(ball.x > hole.tee.x + 1, 'it travelled')
+})
+
+test('carpet (less grip) rolls further than grass', () => {
+  const hole = new HoleField(0)
+  const grass = roll(hole, 0, 0.12).ball.x
+  const carpet = roll(hole, 0, 0.12, { grip: 0.6 }).ball.x
+  assert(carpet > grass + 0.3, `carpet ${carpet} vs grass ${grass}`)
 })
 
 test('a red-power shot never passes through a wall', () => {
