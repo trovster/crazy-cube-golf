@@ -244,7 +244,7 @@ export class Game {
     const f = this.field
     const tee = new Vector3(f.tee.x, f.tee.y + R, f.tee.z)
     // the usual view, or nearer and higher ones when a wall or a neighbour's obstacle is in the way
-    const poses = [[8, 0.88], [6, 0.7], [8, 0.55], [5, 0.45], [4, 0.3]].map(([r, b]) => GolfCamera.behind(tee, (f.def.aim * Math.PI) / 180, r, b))
+    const poses = [[10, 0.88], [7.5, 0.7], [10, 0.55], [6.25, 0.45], [5, 0.3]].map(([r, b]) => GolfCamera.behind(tee, (f.def.aim * Math.PI) / 180, r, b))
     return poses.find((p) => this.cam.clear(p)) ?? poses[poses.length - 1]
   }
 
