@@ -7,14 +7,14 @@ Crazy Cube Golf (CCG) is a Babylon.js crazy golf game: nine classic holes on squ
 ## Playing
 
 - **Shoot:** press on the ball and pull back, away from where you want it to go. The arrow turns green, yellow then red as the power rises; let go to shoot, or let go back on the ball to cancel.
-- **Look around:** drag anywhere else to orbit; pinch or scroll to zoom. Tap during a camera flight to skip it.
+- **Look around:** drag anywhere else to orbit; pinch or scroll to zoom. Tap during a camera flight to skip it. Trees and obstacles fade while they stand between the camera and the ball.
 - **Keyboard:** arrows or A/D aim, hold Space to charge (the power rises and falls) and release to shoot; C toggles the overview, P or Escape pauses, M mutes.
 
-Each hole has a par; after ten strokes the ball is picked up and the hole scores 11. Water or out of bounds costs a stroke and puts the ball back where it last stopped.
+Each hole has a par; after ten strokes the ball is picked up and the hole scores 11. Water or out of bounds costs a stroke and puts the ball back where it last stopped. Each hole shows a one-line tip as it starts.
 
 The landing page offers four courses: the same nine holes dressed as a **Meadow**, **Carpet** (indoors, and the ball rolls further), **Night** and **Seaside**. Best rounds and hole records are kept in `localStorage` per course: `ccg` for the meadow, `ccg:carpet`, `ccg:night` and `ccg:seaside` for the others.
 
-**Design a hole** opens the hole designer. Paint the 16 × 16 plot tile by tile (lanes, raised lanes, slopes, walls, water, lava, tee and cup), then drop in bumpers and angled walls. **Test play** puts your draft in the middle of the course; scores from a draft are never saved. **Copy as text** gives the hole in the same format as `src/course/Holes.ts`. The draft is kept under `ccg:design`.
+**Design a hole** opens the hole designer. Paint the 16 × 16 plot tile by tile (lanes, raised lanes, slopes, walls, water, lava, tee and cup), then drop in bumpers and angled walls. **Test play** puts your draft in the middle of the course; scores from a draft are never saved, and **Edit hole** (on screen or in the pause menu) goes back to the designer at any time. **Copy as text** gives the hole in the same format as `src/course/Holes.ts`. The draft is kept under `ccg:design`.
 
 ## Developing
 
