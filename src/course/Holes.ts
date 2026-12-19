@@ -5,6 +5,7 @@
  *   .  lane at level 0             1–9  lane at that level (one level = ¼ m)
  *   ^ v  slope north–south         < >  slope west–east (heights run between the flat tiles at either end)
  *   ~  water (a stroke)            L  lava (out of bounds)
+ *   a–i  rock at level 1–9 (out of bounds: scenery such as the volcano's cone)
  *   T  tee                         o  cup (both take the level of the flat lane beside them)
  *
  * Obstacle and shot positions use map units: x = columns from the west edge, z = rows from the north edge
@@ -212,25 +213,25 @@ export const HOLES: HoleDef[] = [
     par: 3,
     aim: 90,
     map: [
-      ',,,,,,,,LL#888#L',
-      ',,,,,,,,LL#^^^#L',
-      ',,,,,,,,LL#^^^#L',
-      ',,,,,,,,LL#4o4#L',
-      ',,,,,,,,LL#vvv#L',
-      ',,,,,,,,LL#666#L',
-      ',,,,,,,,LL#^^^#L',
-      ',,,,,,,,LL#^^^#L',
-      ',,,,,,,,,,#^^^#,',
-      ',,,,,,,,,,#^^^#,',
-      ',,,,,,,,,,#...#,',
-      ',,,,,,,,,,#...#,',
-      ',,,,,,,,,,#...#,',
-      ',,,,,,,,,,#.T.#,',
-      ',,,,,,,,,,#####,',
-      rough,
+      ',,,abbccLccbba,,',
+      ',,abcddeLeddcba,',
+      ',,bcde#####edcb,',
+      ',abdef#888#fedba',
+      ',bcdfg#^^^#gfdcb',
+      ',bcefh#^^^#hfecb',
+      'LLLLLL#4o4#LLLLL',
+      ',bcefh#vvv#hfecb',
+      ',bcdfg#666#gfdcb',
+      ',abdef#^^^#fedba',
+      ',,bcde#^^^#edcb,',
+      ',,abcd#^^^#dcba,',
+      ',,,abb#^^^#bba,,',
+      ',,,,,a#...#a,,,,',
+      ',,,,,,#.T.#,,,,,',
+      ',,,,,,#####,,,,,',
     ],
-    obstacles: [{ kind: 'volcano', at: [12.5, 4] }],
-    shots: [[48, 0.95, 0]],
+    obstacles: [{ kind: 'volcano', at: [8.5, 6.5] }],
+    shots: [[42, 0.9, 0]],
   },
   {
     name: 'The Crazy Cube',

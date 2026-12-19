@@ -467,23 +467,33 @@ class Jump implements Obstacle {
   }
 }
 
-/** Stepped basalt round the volcano's walls, with lava glowing in the crater rim. Scenery only: the terrain does the physics. */
+/** Smoke drifting up out of the volcano's crater. Scenery only: the cone and crater are rock and lane tiles in the map. */
 class Volcano implements Obstacle {
-  private f: HoleField
+  private x: number
+  private z: number
+  private y: number
+  private puffs: Mesh[] = []
+  static readonly RISE = 6
 
-  constructor(_at: Pt, f: HoleField) {
-    this.f = f
+  constructor(at: Pt, f: HoleField) {
+    // behind the cup, so the smoke never hides it from the tee
+    const w = f.world([at[0], at[1] - 2])
+    this.x = w.x
+    this.z = w.z
+    this.y = f.ground(w.x, w.z, 0).h + 1.2
   }
 
   build(scene: Scene, mats: Materials) {
-    const { ox, oz } = this.f
-    const m = new Mesher()
-    for (let k = 0; k < 4; k++) {
-      const h = 0.6 + k * 0.5
-      const pad = 3 - k * 0.7
-      m.box('basalt', ox + 10 - pad, 0, oz - 10 + k * 1.2, ox + 15 + Math.min(pad, 1), h, oz - 0.0, 1 - k * 0.05, k === 3 ? 'magma' : 'basalt')
-    }
-    m.build(scene, mats, 'volcano')
+    for (let i = 0; i < 5; i++) this.puffs.push(block(scene, mats, 'smoke', 0.8, 0.8, 0.8))
+  }
+
+  update(t: number) {
+    this.puffs.forEach((m, i) => {
+      const k = (t / 5 + i / this.puffs.length) % 1
+      m.position.set(this.x + Math.sin(i * 2.4) * 0.5 + k * 0.8, this.y + k * Volcano.RISE, this.z + Math.cos(i * 1.7) * 0.4)
+      m.scaling.setAll(0.6 + k * 1.4)
+      m.visibility = 1 - k
+    })
   }
 }
 

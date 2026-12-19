@@ -160,7 +160,7 @@ export class Ball {
   /** Water, out of bounds and the cup. */
   private hazards(hole: HoleField) {
     const tile = hole.tileAt(this.x, this.z)
-    if (!tile || tile.kind === 'wall' || tile.kind === 'rough') {
+    if (!tile || tile.kind === 'wall' || tile.kind === 'rough' || tile.kind === 'rock') {
       if (this.state === 'roll') {
         this.state = 'out'
         this.onEvent('out', 0)

@@ -51,7 +51,7 @@ test('every hole map is 16 × 16 with exactly one tee and one cup', () => {
     const all = h.map.join('')
     assert.equal(all.split('T').length - 1, 1, `${h.name} tees`)
     assert.equal(all.split('o').length - 1, 1, `${h.name} cups`)
-    assert.match(all, /^[,#.1-9^v<>~LTo]+$/, `${h.name} uses only map characters`)
+    assert.match(all, /^[,#.1-9^v<>~LToa-i]+$/, `${h.name} uses only map characters`)
   }
 })
 

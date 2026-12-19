@@ -21,7 +21,7 @@ const BASIN = 0.3
 const BEACH = 38
 export const SURFACE = 0.15
 
-export type Kind = 'lane' | 'wall' | 'water' | 'lava' | 'rough'
+export type Kind = 'lane' | 'wall' | 'water' | 'lava' | 'rough' | 'rock'
 /** A 1 m column. Slopes run h0 → h1 along x (axis 1, west → east) or along the rows (axis 2, north → south). */
 export interface Tile { kind: Kind; h0: number; h1: number; axis: 0 | 1 | 2; tee?: boolean; cup?: boolean }
 export interface Ground { h: number; gx: number; gz: number }
@@ -36,8 +36,9 @@ export function parseMap(map: string[]): Tile[] {
   for (let r = 0; r < PLOT; r++)
     for (let c = 0; c < PLOT; c++) {
       const ch = at(c, r)!
-      const kind: Kind = ch === '#' ? 'wall' : ch === '~' ? 'water' : ch === 'L' ? 'lava' : ch === ',' ? 'rough' : 'lane'
-      const level = ch >= '1' && ch <= '9' ? Number(ch) * LEVEL : 0
+      const rock = ch >= 'a' && ch <= 'i'
+      const kind: Kind = ch === '#' ? 'wall' : ch === '~' ? 'water' : ch === 'L' ? 'lava' : ch === ',' ? 'rough' : rock ? 'rock' : 'lane'
+      const level = ch >= '1' && ch <= '9' ? Number(ch) * LEVEL : rock ? (ch.charCodeAt(0) - 96) * LEVEL : 0
       const axis = ch === '<' || ch === '>' ? 1 : ch === '^' || ch === 'v' ? 2 : 0
       tiles.push({ kind, h0: level, h1: level, axis, tee: ch === 'T' || undefined, cup: ch === 'o' || undefined })
     }
@@ -73,14 +74,14 @@ export function parseMap(map: string[]): Tile[] {
   for (let r = 0; r < PLOT; r++)
     for (let c = 0; c < PLOT; c++) {
       const t = tile(c, r)!
-      if (t.kind === 'lane' || t.kind === 'rough') continue
+      if (t.kind === 'lane' || t.kind === 'rough' || t.kind === 'rock') continue
       const around: Tile[] = []
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dc || dr) { const n = tile(c + dc, r + dr); if (n) around.push(n) }
       if (t.kind === 'wall') {
         const lanes = around.filter((n) => n.kind === 'lane').map((n) => Math.max(n.h0, n.h1))
         t.h0 = t.h1 = (lanes.length ? Math.max(...lanes) : 0) + WALL
       } else {
-        const ground = around.filter((n) => n.kind === 'lane' || n.kind === 'rough').map((n) => Math.min(n.h0, n.h1))
+        const ground = around.filter((n) => n.kind === 'lane' || n.kind === 'rough' || n.kind === 'rock').map((n) => Math.min(n.h0, n.h1))
         t.h0 = t.h1 = (ground.length ? Math.min(...ground) : 0) - BASIN
       }
     }
@@ -235,8 +236,8 @@ export class Mesher {
   }
 }
 
-const TOP: Record<Kind, MaterialName> = { lane: 'lane', wall: 'slab', water: 'water', lava: 'lava', rough: 'rough' }
-const SIDE: Record<Kind, MaterialName> = { lane: 'dirt', wall: 'stone', water: 'water', lava: 'lava', rough: 'bank' }
+const TOP: Record<Kind, MaterialName> = { lane: 'lane', wall: 'slab', water: 'water', lava: 'lava', rough: 'rough', rock: 'basalt' }
+const SIDE: Record<Kind, MaterialName> = { lane: 'dirt', wall: 'stone', water: 'water', lava: 'lava', rough: 'bank', rock: 'basalt' }
 
 /** Builds the whole 3 × 3 course: tile columns with only their visible faces, the ground around it, cups, flags and trees. */
 export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], course: Theme = theme()) {

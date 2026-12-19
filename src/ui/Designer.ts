@@ -3,10 +3,10 @@ import { PLOT, type HoleDef, type ObstacleDef } from '../course/Holes'
 /** localStorage key for the single current draft (a HoleDef as JSON). */
 export const DESIGN_KEY = 'ccg:design'
 
-const CHARS = ',#.123456789^v<>~LTo'
+const CHARS = ',#.123456789^v<>~LToabcdefghi'
 const isFlat = (ch: string | undefined) => !!ch && (ch === '.' || (ch >= '1' && ch <= '9'))
 /** Ground a bumper or wall may stand on: anything that is not rough, wall, water or lava. */
-const isLane = (ch: string | undefined) => !!ch && !',#~L'.includes(ch)
+const isLane = (ch: string | undefined) => !!ch && !',#~Labcdefghi'.includes(ch)
 
 /** The error text for the player, or null when the hole is playable. Never throws. */
 export function validate(def: HoleDef): string | null {
