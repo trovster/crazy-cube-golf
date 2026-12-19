@@ -1,8 +1,10 @@
-# Crazy Cube Golf (CCG)
+![Crazy Cube Golf — Square courses, chaos all round.](public/assets/img/og-image.jpg)
+
+# Crazy Cube Golf
 
 **Square courses, chaos all round.**
 
-Crazy Cube Golf (CCG) is a Babylon.js crazy golf game: nine classic holes on square plots, played as one 3 × 3 course. Run `npm ci` and `npm run dev` with Node 24 (`.nvmrc`). `npm test` checks gameplay regressions; `npm run build` runs TypeScript and produces `dist/`.
+Crazy Cube Golf is a Babylon.js crazy golf game: nine classic holes on square plots, played as one 3 × 3 course. Run `npm ci` and `npm run dev` with Node 24 (`.nvmrc`). `npm test` checks gameplay regressions; `npm run build` runs TypeScript and produces `dist/`.
 
 ## Playing
 
