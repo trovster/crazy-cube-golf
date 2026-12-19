@@ -30,6 +30,8 @@ export type RecordedShot = [angle: number, power: number, time: number]
 
 export interface HoleDef {
   name: string
+  /** one line on how to play it, shown on the intro card and under the hole's name */
+  tip?: string
   par: number
   /** Which way the camera faces on the tee, in degrees (0 = east, 90 = north). */
   aim: number
@@ -43,6 +45,7 @@ const rough = ',,,,,,,,,,,,,,,,'
 export const HOLES: HoleDef[] = [
   {
     name: 'Tee Off',
+    tip: 'Press on the ball, pull back to aim, let go.',
     par: 2,
     aim: 0,
     map: [
@@ -59,6 +62,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'The Windmill',
+    tip: 'Time your putt to slip between the turning sails.',
     par: 3,
     aim: 0,
     map: [
@@ -77,6 +81,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'Corner Pocket',
+    tip: 'Bank off the angled wall into the long lane.',
     par: 3,
     aim: 0,
     map: [
@@ -107,6 +112,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'Loop-the-Loop',
+    tip: 'Green power stalls in the loop; yellow carries it round.',
     par: 3,
     aim: -90,
     map: [
@@ -132,6 +138,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'The Drawbridge',
+    tip: 'Cross while the drawbridge is down.',
     par: 3,
     aim: -90,
     map: [
@@ -157,6 +164,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'Pipe Dream',
+    tip: 'The middle pipe comes out right by the cup.',
     par: 3,
     aim: 180,
     map: [
@@ -186,6 +194,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'The Big Jump',
+    tip: 'Full power off the ramp to clear the water.',
     par: 3,
     aim: 90,
     map: [
@@ -210,6 +219,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'The Volcano',
+    tip: 'Climb to the crater. Too soft rolls back down.',
     par: 3,
     aim: 90,
     map: [
@@ -235,6 +245,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'The Crazy Cube',
+    tip: 'Wait for the gold door: it drops straight into the cup.',
     par: 3,
     aim: 0,
     map: [

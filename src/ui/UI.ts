@@ -62,6 +62,7 @@ export class UI {
   private grid: HTMLElement
   private line1: HTMLElement
   private line2: HTMLElement
+  private tip: HTMLElement
   private ov: HTMLButtonElement
   private snd: HTMLButtonElement
   private slots: HTMLElement[]
@@ -107,6 +108,7 @@ export class UI {
     const info = el('div', 'info panel', '', hud)
     this.line1 = el('b', '', '', info)
     this.line2 = el('span', '', '', info)
+    this.tip = el('small', 'tip', '', info)
     const tools = el('div', 'tools', '', hud)
     // test-playing a draft: back to the designer at any time, finished or not
     const edit = () => void (location.search = 'designer')
@@ -225,6 +227,7 @@ export class UI {
     this.best.textContent = best === undefined ? '' : `Best round: ${best} (${fmtPar(best - COURSE_PAR)})`
     this.line1.textContent = this.game.design ? h.name : `Hole ${h.hole + 1} \u00b7 ${h.name}`
     this.line2.textContent = `Par ${h.par} \u00b7 Stroke ${h.strokes}`
+    this.tip.textContent = h.tip
     this.ov.classList.toggle('on', h.overview)
     this.ov.setAttribute('aria-pressed', String(h.overview))
     this.ov.disabled = h.phase === 'flight'
@@ -247,7 +250,7 @@ export class UI {
 
   private event(e: GameEvent) {
     if (e.type === 'intro') {
-      this.flash(this.intro, `<b>${e.name}</b><span>${this.game.design ? 'Your hole' : `Hole ${e.hole + 1}`} \u00b7 Par ${e.par}</span>`, 1800)
+      this.flash(this.intro, `<b>${e.name}</b><span>${this.game.design ? 'Your hole' : `Hole ${e.hole + 1}`} \u00b7 Par ${e.par}</span>${e.tip ? `<small>${e.tip}</small>` : ''}`, e.tip ? 2600 : 1800)
     } else if (e.type === 'penalty') {
       this.flash(this.toast, `<b>${e.text}</b>`, 1600, 'pen')
     } else if (e.type === 'holed') {

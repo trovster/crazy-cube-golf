@@ -498,6 +498,9 @@ class Volcano implements Obstacle {
 }
 
 /** The giant crazy cube: turns a quarter every 3 s. Three of its faces have an opening; the middle one leads straight to the cup. */
+/** Door colour for each chute, in order: blue, gold (the cup), purple. */
+const CHUTE_COLOURS: MaterialName[] = ['blue', 'yellow', 'purple']
+
 class CrazyCube implements Obstacle {
   private x: number
   private z: number
@@ -508,8 +511,8 @@ class CrazyCube implements Obstacle {
   private f: HoleField
   static readonly STEP = 3
   static readonly TURN = 0.8
-  /** opening on each face, as an offset along it (face 0 faces west at rest; 1 has none) */
-  static readonly OPEN: readonly (number | null)[] = [1, null, -1, 0]
+  /** opening on each face, as an offset along it (face 0 faces west at rest; 1 has none): all central */
+  static readonly OPEN: readonly (number | null)[] = [0, null, 0, 0]
   /** which chute each opening takes: left, middle, right */
   private static readonly CHUTE = [0, -1, 2, 1]
 
@@ -581,10 +584,11 @@ class CrazyCube implements Obstacle {
   }
 
   build(scene: Scene, mats: Materials) {
-    // a shell of ½ m blocks, a colour per face, with doorways cut in the bottom row
+    // A shell of ½ m blocks. Each face is coloured by where its doorway leads (gold: the cup; blue and purple: the
+    // side rooms, each marked by a hatch of the same colour); one face, plain iron, has no door.
     const m = new Mesher()
     const n = Math.round(this.half * 4)
-    const colours: MaterialName[] = ['red', 'yellow', 'blue', 'purple']
+    const colour = (k: number): MaterialName => CHUTE_COLOURS[CrazyCube.CHUTE[k]] ?? 'iron'
     for (let i = 0; i < n; i++)
       for (let j = 0; j < n; j++)
         for (let k = 0; k < n; k++) {
@@ -595,13 +599,42 @@ class CrazyCube implements Obstacle {
           const face = i === 0 ? 0 : k === 0 ? 1 : i === n - 1 ? 2 : k === n - 1 ? 3 : -1
           const along = [lz, -lx, -lz, lx][face] ?? 0
           const off = CrazyCube.OPEN[face] ?? null
-          if (j === 0 && off !== null && Math.abs(along - off) < 0.5) continue
+          if (off !== null && Math.abs(along - off) < 0.5 && j <= 1) continue
           const edge = [i === 0 || i === n - 1, j === 0 || j === n - 1, k === 0 || k === n - 1].filter(Boolean).length > 1
-          m.box(edge ? 'white' : colours[face] ?? 'white', lx - 0.25, j * 0.5, lz - 0.25, lx + 0.25, j * 0.5 + 0.5, lz + 0.25)
+          m.box(edge || face < 0 ? 'white' : colour(face), lx - 0.25, j * 0.5, lz - 0.25, lx + 0.25, j * 0.5 + 0.5, lz + 0.25)
         }
+    // a point on face k: `along` it and `out` from it (negative is inside)
+    const h = this.half
+    const at = (k: number, along: number, out: number) => [[-h - out, along], [-along, -h - out], [h + out, -along], [along, h + out]][k]
+    const slab = (mat: MaterialName, k: number, a0: number, a1: number, o0: number, o1: number, y0: number, y1: number) => {
+      const [ax, az] = at(k, a0, o0)
+      const [bx, bz] = at(k, a1, o1)
+      m.box(mat, Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz))
+    }
+    // a dark tunnel behind each doorway, and a flag over the one that drops into the cup
+    CrazyCube.OPEN.forEach((off, k) => off !== null && slab('black', k, off - 0.5, off + 0.5, -0.56, -0.5, 0, 1))
+    const cupFace = CrazyCube.CHUTE.indexOf(1)
+    const off = CrazyCube.OPEN[cupFace] ?? 0
+    slab('white', cupFace, off - 0.05, off + 0.05, 0.01, 0.11, 1.05, 2.4)
+    slab('flag', cupFace, off + 0.05, off + 0.6, 0.03, 0.09, 1.95, 2.4)
     this.node = new TransformNode('cube', scene)
     this.node.position.set(this.x, this.base, this.z)
     for (const mesh of m.build(scene, mats, 'crazy', this.node)) mesh.unfreezeWorldMatrix()
+
+    // the hatches the side doors lead to, and a gold ring round the cup
+    const f = this.f
+    this.chutes.forEach((to, c) => {
+      const p = to === 'cup' ? { x: f.cup.x, z: f.cup.z } : f.world(to)
+      const y = f.ground(p.x, p.z, 0).h
+      const [o, w] = to === 'cup' ? [0.42, 0.12] : [0.4, 0.1]
+      const mat = CHUTE_COLOURS[c]
+      m.box(mat, p.x - o, y, p.z - o, p.x + o, y + 0.03, p.z - o + w)
+      m.box(mat, p.x - o, y, p.z + o - w, p.x + o, y + 0.03, p.z + o)
+      m.box(mat, p.x - o, y, p.z - o + w, p.x - o + w, y + 0.03, p.z + o - w)
+      m.box(mat, p.x + o - w, y, p.z - o + w, p.x + o, y + 0.03, p.z + o - w)
+      if (to !== 'cup') m.box('black', p.x - o + w, y, p.z - o + w, p.x + o - w, y + 0.01, p.z + o - w)
+    })
+    m.build(scene, mats, 'hatches')
   }
 
   update(t: number) {

@@ -28,6 +28,7 @@ export interface Hud {
   /** 0–8 */
   hole: number
   name: string
+  tip: string
   par: number
   strokes: number
   /** strokes per hole this round (null until played) */
@@ -41,7 +42,7 @@ export interface Hud {
 }
 
 export type GameEvent =
-  | { type: 'intro'; hole: number; name: string; par: number }
+  | { type: 'intro'; hole: number; name: string; par: number; tip?: string }
   | { type: 'holed'; hole: number; strokes: number; label: string; record: boolean }
   | { type: 'final'; total: number; toPar: number; best: boolean; card: (number | null)[] }
   | { type: 'penalty'; text: string }
@@ -144,6 +145,7 @@ export class Game {
       mode: this.mode,
       hole: this.hole,
       name: f.def.name,
+      tip: f.def.tip ?? '',
       par: f.def.par,
       strokes: this.strokes,
       card: [...this.score.holes],
@@ -195,7 +197,7 @@ export class Game {
     const f = this.field
     const tee = this.teePose()
     const high: Pose = { target: new Vector3(f.centre.x, 0, f.centre.z), alpha: tee.alpha, beta: 0.75, radius: 26 }
-    const intro = () => this.onEvent({ type: 'intro', hole: i, name: f.def.name, par: f.def.par })
+    const intro = () => this.onEvent({ type: 'intro', hole: i, name: f.def.name, par: f.def.par, tip: f.def.tip })
     this.phase = 'flight'
     this.shot.cancel()
     this.shot.enabled = false
