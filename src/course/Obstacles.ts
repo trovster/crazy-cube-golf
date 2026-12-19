@@ -1,4 +1,8 @@
-import { Mesh, MeshBuilder, Scene, TransformNode } from '@babylonjs/core'
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js'
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
+import type { Scene } from '@babylonjs/core/scene.js'
 import { R, type Ball, type Script } from '../game/Ball'
 import type { Ground, HoleField } from './Course'
 import { Mesher } from './Course'
@@ -48,7 +52,7 @@ const TAU = Math.PI * 2
 
 /** A Babylon box mesh centred at (x, y, z), for parts that move. */
 function block(scene: Scene, mats: Materials, mat: MaterialName, w: number, h: number, d: number, parent?: TransformNode) {
-  const m = MeshBuilder.CreateBox(mat, { width: w, height: h, depth: d }, scene)
+  const m = CreateBox(mat, { width: w, height: h, depth: d }, scene)
   m.material = mats[mat]
   m.isPickable = false
   if (parent) m.parent = parent
@@ -170,10 +174,10 @@ class Bumper implements Obstacle {
   }
 
   build(scene: Scene, mats: Materials) {
-    this.mesh = MeshBuilder.CreateCylinder('bumper', { diameter: Bumper.R * 2, height: 0.45, tessellation: 8 }, scene)
+    this.mesh = CreateCylinder('bumper', { diameter: Bumper.R * 2, height: 0.45, tessellation: 8 }, scene)
     this.mesh.material = mats.red
     this.mesh.position.set(this.x, this.base + 0.225, this.z)
-    const cap = MeshBuilder.CreateCylinder('cap', { diameter: Bumper.R * 1.4, height: 0.1, tessellation: 8 }, scene)
+    const cap = CreateCylinder('cap', { diameter: Bumper.R * 1.4, height: 0.1, tessellation: 8 }, scene)
     cap.material = mats.white
     cap.parent = this.mesh
     cap.position.y = 0.27

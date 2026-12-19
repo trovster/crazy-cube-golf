@@ -1,4 +1,11 @@
-import { Color3, Color4, HemisphericLight, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer } from '@babylonjs/core'
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js'
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js'
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { Scene } from '@babylonjs/core/scene.js'
 import { Mesher } from './Course'
 import { rng, type Materials } from './Textures'
 import { theme, type Theme } from './Themes'
@@ -42,7 +49,7 @@ export function scenery(scene: Scene, mats: Materials, course: Theme = theme()) 
   light.intensity = look.light.intensity
 
   // A sky dome shaded from the zenith through a pale horizon to the deep blue below the island.
-  const dome = MeshBuilder.CreateSphere('sky', { diameter: 800, segments: 12, sideOrientation: Mesh.BACKSIDE }, scene)
+  const dome = CreateSphere('sky', { diameter: 800, segments: 12, sideOrientation: Mesh.BACKSIDE }, scene)
   const pos = dome.getVerticesData(VertexBuffer.PositionKind)!
   const cols: number[] = []
   for (let i = 0; i < pos.length; i += 3) {

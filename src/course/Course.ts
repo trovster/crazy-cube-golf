@@ -1,4 +1,10 @@
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, VertexData } from '@babylonjs/core'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
+import { Color3 } from '@babylonjs/core/Maths/math.color.js'
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js'
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js'
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
+import type { Scene } from '@babylonjs/core/scene.js'
 import type { Ball } from '../game/Ball'
 import { HOLES, PLOT, PLOTS, type HoleDef, type Pt } from './Holes'
 import { makeObstacle, type Collider, type Obstacle } from './Obstacles'
@@ -297,7 +303,7 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], 
   hole.diffuseColor = new Color3(0.05, 0.05, 0.05)
   hole.specularColor = Color3.Black()
   for (const f of fields) {
-    const cup = MeshBuilder.CreateCylinder(`cup${f.index}`, { diameter: 0.5, height: 0.01, tessellation: 16 }, scene)
+    const cup = CreateCylinder(`cup${f.index}`, { diameter: 0.5, height: 0.01, tessellation: 16 }, scene)
     cup.position.set(f.cup.x, f.cup.y + 0.006, f.cup.z)
     cup.material = hole
     m.box('white', f.cup.x - 0.03, f.cup.y, f.cup.z - 0.03, f.cup.x + 0.03, f.cup.y + 1.4, f.cup.z + 0.03)

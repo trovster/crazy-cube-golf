@@ -1,4 +1,9 @@
-import { Color3, Material, RawTexture, Scene, StandardMaterial, Texture } from '@babylonjs/core'
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js'
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js'
+import { Material } from '@babylonjs/core/Materials/material.js'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
+import { Color3 } from '@babylonjs/core/Maths/math.color.js'
+import type { Scene } from '@babylonjs/core/scene.js'
 import { theme, type Theme } from './Themes'
 
 /** Small seeded random numbers, so every texture and prop looks the same on every load. */
