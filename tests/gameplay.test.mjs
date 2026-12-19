@@ -92,15 +92,14 @@ test('a red-power shot never passes through a wall', () => {
   }
 })
 
-test('green power stalls in the loop and rolls back; yellow goes round', () => {
+test('the loop always carries the ball round to the block west of the way in, and it stays out of the water', () => {
   const hole = new HoleField(3)
-  const loopZ = hole.world([12.5, 8]).z
-  for (const [power, round] of [[0.35, false], [0.4, false], [0.45, true], [0.6, true]]) {
-    const { path } = roll(hole, -90, power)
-    const enter = path.findIndex(([, , s]) => s === 'script')
-    assert(enter >= 0, `power ${power} reached the loop`)
-    const [, z] = path.find(([, , s], i) => i > enter && s !== 'script')
-    assert.equal(z < loopZ, round, `power ${power} ${round ? 'goes round' : 'stalls'}`)
+  for (const power of [0.3, 0.45, 0.7, 1]) {
+    const { ball, path } = roll(hole, -90, power)
+    assert(path.some(([, , s]) => s === 'script'), `power ${power} reached the loop`)
+    const [x, z] = [ball.x - hole.ox, hole.oz - ball.z]
+    assert(ball.atRest && ball.state !== 'water', `power ${power} ended ${ball.state}`)
+    assert(x > 11 && x < 12 && z > 9 && z < 14, `power ${power} came to rest at ${x.toFixed(2)}, ${z.toFixed(2)}`)
   }
 })
 

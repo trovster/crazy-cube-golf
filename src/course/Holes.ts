@@ -112,7 +112,7 @@ export const HOLES: HoleDef[] = [
   },
   {
     name: 'Loop-the-Loop',
-    tip: 'Green power stalls in the loop; yellow carries it round.',
+    tip: 'Roll onto the loop and it carries you round to the right.',
     par: 3,
     aim: -90,
     map: [
@@ -134,7 +134,7 @@ export const HOLES: HoleDef[] = [
       rough,
     ],
     obstacles: [{ kind: 'loop', at: [12.5, 8] }],
-    shots: [[-82.8, 0.95, 0], [-160, 0.6, 7.93]],
+    shots: [[-90, 0.45, 0], [-41, 0.2, 12]],
   },
   {
     name: 'The Drawbridge',

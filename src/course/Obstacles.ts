@@ -215,14 +215,16 @@ class Angled implements Obstacle {
   }
 }
 
-/** Entry speed that just carries the ball round the loop: green power stalls, yellow goes over the top. */
+/** The slowest the ball goes round: anything that rolls onto the deck is carried round at least this fast. */
 export const LOOP_SPEED = 2.64
+/** Speed off the loop, however it went in: the ball stops short of the far wall, so it never bounces back into the water. */
+export const LOOP_EXIT = 2.2
 const LOOP_R = 0.8
 
 /**
- * A loop-the-loop bridging two blocks over water, running south. The ball leaves the edge of the block one metre
- * north of `at`, runs onto the deck, goes round the loop if fast enough (otherwise it rolls back to where it came
- * from) and lands on the block one metre south.
+ * A loop-the-loop bridging the water, running south. The ball rolls off the block one metre north of `at` onto the
+ * deck and always goes round: like a real loop it drifts one tile west as it turns, so it comes out on the block to the
+ * west, one metre south, clear of the way in.
  */
 class Loop implements Obstacle {
   private x: number
@@ -245,26 +247,17 @@ class Loop implements Obstacle {
 
   trigger(ball: Ball) {
     if (ball.state !== 'roll' || ball.vz >= 0 || Math.abs(ball.x - this.x) > 0.5 || ball.z > this.z0 + 0.02 || ball.z < this.z0 - 0.15) return false
-    const vin = Math.max(ball.speed, 0.3)
-    const round = vin >= LOOP_SPEED
+    const vin = Math.max(ball.speed, LOOP_SPEED)
     const C = TAU * LOOP_R
     // distance along the track from the entry edge: one metre of deck, the circle, one more metre of deck
     let s = 0
-    let dir = 1
     ball.follow({
       step: (b, dt) => {
-        let v = vin
-        if (s > 1 && s < 1 + C) {
-          const phi = (s - 1) / LOOP_R
-          const v2 = vin * vin - 2 * this.g * LOOP_R * (1 - Math.cos(phi))
-          if (dir > 0 && (v2 < 0.04 || (!round && phi > Math.PI * 0.8))) dir = -1
-          v = Math.sqrt(Math.max(v2, 0.04))
-        }
-        s += dir * v * dt
-        if (s >= 2 + C) return b.release(this.x, this.base, this.z1 - 0.05, 0, -vin * 0.9)
-        if (s <= 0) return b.release(this.x, this.base, this.z0 + 0.05, 0, vin * 0.8)
+        const turned = (s - 1) / LOOP_R
+        s += (s > 1 && s < 1 + C ? Math.sqrt(vin * vin - 2 * this.g * LOOP_R * (1 - Math.cos(turned))) : vin) * dt
+        if (s >= 2 + C) return b.release(this.x - 1, this.base, this.z1 - 0.05, 0, -LOOP_EXIT)
         const phi = Math.min(Math.max((s - 1) / LOOP_R, 0), TAU)
-        b.x = this.x
+        b.x = this.x - phi / TAU
         b.z = s < 1 ? this.z0 - s : s > 1 + C ? this.z - (s - 1 - C) : this.z - LOOP_R * Math.sin(phi)
         b.y = this.base + LOOP_R * (1 - Math.cos(phi))
       },
@@ -279,20 +272,22 @@ class Loop implements Obstacle {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU
       const seg = block(scene, mats, i % 2 ? 'yellow' : 'orange', 0.5, 0.08, (TAU * rr) / n + 0.02)
-      seg.position.set(this.x, cy - (rr + 0.04) * Math.cos(a), this.z - (rr + 0.04) * Math.sin(a))
+      seg.position.set(this.x - a / TAU, cy - (rr + 0.04) * Math.cos(a), this.z - (rr + 0.04) * Math.sin(a))
       seg.rotation.x = a
     }
-    // the deck from block to block, and its rails
-    const deck = block(scene, mats, 'orange', 0.56, 0.08, this.z0 - this.z1)
-    deck.position.set(this.x, this.base - 0.04, this.z)
-    for (const dx of [-0.31, 0.31]) {
-      const rail = block(scene, mats, 'yellow', 0.06, 0.1, this.z0 - this.z1)
-      rail.position.set(this.x + dx, this.base + 0.01, this.z)
+    // a deck in from the north block and another out to the block west of it, each with rails
+    for (const [x, z] of [[this.x, (this.z0 + this.z) / 2], [this.x - 1, (this.z + this.z1) / 2]]) {
+      const deck = block(scene, mats, 'orange', 0.56, 0.08, 1)
+      deck.position.set(x, this.base - 0.04, z)
+      for (const dx of [-0.31, 0.31]) {
+        const rail = block(scene, mats, 'yellow', 0.06, 0.1, 1)
+        rail.position.set(x + dx, this.base + 0.01, z)
+      }
     }
-    // legs down into the water
-    for (const dx of [-0.36, 0.36]) {
+    // legs down into the water either side of the loop
+    for (const x of [this.x + 0.4, this.x - 1.4]) {
       const post = block(scene, mats, 'log', 0.12, cy - this.base + 0.5, 0.12)
-      post.position.set(this.x + dx, this.base - 0.5 + (cy - this.base + 0.5) / 2, this.z)
+      post.position.set(x, this.base - 0.5 + (cy - this.base + 0.5) / 2, this.z)
     }
   }
 }
