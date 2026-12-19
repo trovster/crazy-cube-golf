@@ -5,6 +5,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color.js'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js'
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js'
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Scene } from '@babylonjs/core/scene.js'
 import { buildCourse, HoleField, makeFields } from '../course/Course'
@@ -48,6 +49,27 @@ export type GameEvent =
   | { type: 'penalty'; text: string }
 
 const COURSE_VIEW = 78
+
+/** Does the segment p–q pass through a world bounding box? (slab test) */
+function crosses(p: Vector3, q: Vector3, box: { minimumWorld: Vector3; maximumWorld: Vector3 }) {
+  let t0 = 0
+  let t1 = 1
+  for (const a of ['x', 'y', 'z'] as const) {
+    const d = q[a] - p[a]
+    const lo = box.minimumWorld[a]
+    const hi = box.maximumWorld[a]
+    if (Math.abs(d) < 1e-9) {
+      if (p[a] < lo || p[a] > hi) return false
+      continue
+    }
+    const u = (lo - p[a]) / d
+    const v = (hi - p[a]) / d
+    t0 = Math.max(t0, Math.min(u, v))
+    t1 = Math.min(t1, Math.max(u, v))
+    if (t0 > t1) return false
+  }
+  return true
+}
 /** Pause after holing out before moving on, and before a lost ball is put back. */
 const AFTER_CUP = 1.6
 const AFTER_LOSS = 1.1
@@ -83,6 +105,8 @@ export class Game {
   private lastRest = { x: 0, y: 0, z: 0 }
   private resting = true
   private viewBeforeOverview?: Pose
+  /** trees and obstacles, each a group of meshes that fades together when it hides the ball */
+  private fades: AbstractMesh[][] = []
 
   constructor(canvas: HTMLCanvasElement, { engine, design, course = theme() }: { engine?: Engine; design?: HoleDef; course?: Theme } = {}) {
     this.theme = course
@@ -114,7 +138,7 @@ export class Game {
     this.cam = new GolfCamera(scene, canvas)
     // The camera stays above the terrain and above the tall obstacles (their meshes' footprints).
     const tall = scene.meshes
-      .filter((m) => !/^(course|props|clouds|ball|shadow|cup|shaft|head)/.test(m.name))
+      .filter((m) => !/^(course|props|clouds|ball|shadow|cup|shaft|head|tree|smoke|hatches)/.test(m.name))
       .map((m) => (m.computeWorldMatrix(true), m.getBoundingInfo().boundingBox))
       .filter((b) => b.maximumWorld.x - b.minimumWorld.x < 30 && b.maximumWorld.z - b.minimumWorld.z < 30)
       .map((b) => [b.minimumWorld.x, b.minimumWorld.z, b.maximumWorld.x, b.maximumWorld.z, b.maximumWorld.y])
@@ -123,6 +147,9 @@ export class Game {
       for (const [x0, z0, x1, z1, top] of tall) if (x > x0 && x < x1 && z > z0 && z < z1 && top > h) h = top
       return h
     }
+    const groups = new Map<string, AbstractMesh[]>()
+    for (const m of scene.meshes) if (m.metadata?.fade) groups.set(m.metadata.fade, [...(groups.get(m.metadata.fade) ?? []), m])
+    this.fades = [...groups.values()]
     this.cam.orbit(Vector3.Zero(), COURSE_VIEW)
     this.shot = new Shot(scene, this.cam.camera, canvas, () => this.ballMesh.position.subtract(new Vector3(0, R, 0)))
     this.shot.onShoot = (a, p) => this.shoot(a, p)
@@ -340,8 +367,25 @@ export class Game {
     this.shadow.position.set(b.x, g.h + 0.012, b.z)
     this.shadow.setEnabled(this.ballMesh.isEnabled() && b.y - g.h < 3)
     this.cam.update(dt, this.phase === 'play' && !this.overview ? this.ballMesh.position : undefined)
+    this.seeThrough(dt)
     ;(this.mats.water.diffuseTexture as Texture).uOffset = (this.t * 0.04) % 1
     ;(this.mats.lava.diffuseTexture as Texture).vOffset = (this.t * 0.02) % 1
+  }
+
+  /** While the camera follows the ball, fade any tree or obstacle standing between them. */
+  private seeThrough(dt: number) {
+    const following = (this.phase === 'play' || this.phase === 'holed') && !this.overview && this.cam.mode === 'follow'
+    const eye = this.cam.camera.position
+    const to = this.ballMesh.position.subtract(eye)
+    const len = to.length()
+    // stop short of the ball, so things it merely rolls past or under stay solid
+    const end = eye.add(to.scaleInPlace(Math.max(0, len - 0.35) / (len || 1)))
+    const k = Math.min(1, dt * 8)
+    for (const group of this.fades) {
+      const hidden = following && group.some((m) => m.isEnabled() && crosses(eye, end, m.getBoundingInfo().boundingBox))
+      const target = hidden ? 0.25 : 1
+      for (const m of group) m.visibility = Math.abs(target - m.visibility) < 0.02 ? target : m.visibility + (target - m.visibility) * k
+    }
   }
 
   private afterStep(dt: number) {

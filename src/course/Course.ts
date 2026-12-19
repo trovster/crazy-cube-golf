@@ -310,7 +310,7 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], 
     m.box('white', f.cup.x - 0.03, f.cup.y, f.cup.z - 0.03, f.cup.x + 0.03, f.cup.y + 1.4, f.cup.z + 0.03)
     m.box('flag', f.cup.x + 0.03, f.cup.y + 1.05, f.cup.z - 0.02, f.cup.x + 0.5, f.cup.y + 1.38, f.cup.z + 0.02)
   }
-  if (course.id !== 'carpet') scatterTrees(m, fields, topAt, course.id === 'seaside')
+  if (course.id !== 'carpet') scatterTrees(scene, mats, m, fields, topAt, course.id === 'seaside')
   // Night: a lamp post wherever four plots meet on open ground.
   if (course.id === 'night')
     for (let i = 0; i <= 3; i++)
@@ -322,14 +322,21 @@ export function buildCourse(scene: Scene, mats: Materials, fields: HoleField[], 
         m.box('lamp', x - 0.25, 2.4, z - 0.25, x + 0.25, 2.9, z + 0.25)
       }
   meshes.push(...m.build(scene, mats, 'props'))
-  for (const f of fields) for (const o of f.obstacles) o.build?.(scene, mats)
+  // Each obstacle's meshes make one fade group: the game sees through the whole thing when it hides the ball.
+  for (const f of fields)
+    f.obstacles.forEach((o, i) => {
+      const before = scene.meshes.length
+      o.build?.(scene, mats)
+      // smoke animates its own visibility, so it stays out
+      for (const mesh of scene.meshes.slice(before)) if (mesh.name !== 'smoke') mesh.metadata = { fade: `${f.index}-${i}` }
+    })
   return meshes
 }
 
 /** Blocky trees on open rough, away from the lanes, and in the meadow around the course. */
-function scatterTrees(m: Mesher, fields: HoleField[], topAt: (x: number, z: number) => number, palms = false) {
+function scatterTrees(scene: Scene, mats: Materials, m: Mesher, fields: HoleField[], topAt: (x: number, z: number) => number, palms = false) {
   const r = rng(42)
-  const tree = (x: number, z: number) => {
+  const tree = (x: number, z: number, m: Mesher) => {
     if (palms) {
       // a tall thin trunk and a flat cross of fronds
       const h = 3 + Math.floor(r() * 2)
@@ -349,7 +356,12 @@ function scatterTrees(m: Mesher, fields: HoleField[], topAt: (x: number, z: numb
       for (let col = 1; col < PLOT - 2; col++) {
         let clear = true
         for (let dr = -2; dr <= 3 && clear; dr++) for (let dc = -2; dc <= 3 && clear; dc++) if (f.tile(col + dc, row + dr)?.kind !== 'rough') clear = false
-        if (clear && r() < 0.12) tree(f.ox + col, f.oz - row - 1)
+        if (!clear || r() >= 0.12) continue
+        // trees on the course are meshes of their own, so one can fade when it stands between the camera and the ball
+        const own = new Mesher()
+        tree(f.ox + col, f.oz - row - 1, own)
+        const name = `tree${f.index}-${row}-${col}`
+        for (const mesh of own.build(scene, mats, name)) mesh.metadata = { fade: name }
       }
   const half = (PLOT * 3) / 2
   for (let i = 0; i < 90; i++) {
@@ -358,6 +370,6 @@ function scatterTrees(m: Mesher, fields: HoleField[], topAt: (x: number, z: numb
     const x = Math.round(Math.cos(a) * d)
     const z = Math.round(Math.sin(a) * d)
     const onLand = !palms || Math.max(Math.abs(x), Math.abs(z)) < BEACH - 2
-    if (onLand && topAt(x, z) === 0 && (Math.abs(x) > half + 3 || Math.abs(z) > half + 3)) tree(x, z)
+    if (onLand && topAt(x, z) === 0 && (Math.abs(x) > half + 3 || Math.abs(z) > half + 3)) tree(x, z, m)
   }
 }
