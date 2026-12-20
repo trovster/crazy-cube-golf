@@ -105,11 +105,17 @@ export class UI {
 
     // HUD
     const hud = el('div', 'hud', '', root)
-    const info = el('div', 'info panel', '', hud)
+    // one row, so a long hole name wraps instead of running under the buttons
+    const top = el('div', 'hud-top', '', hud)
+    const info = el('div', 'info panel', '', top)
     this.line1 = el('b', '', '', info)
     this.line2 = el('span', '', '', info)
     this.tip = el('small', 'tip', '', info)
-    const tools = el('div', 'tools', '', hud)
+    // the line along the bottom folds the panel down to just the line, and back
+    const fold = btn('', 'fold', () => fold.setAttribute('aria-expanded', String(!info.classList.toggle('closed'))), info)
+    fold.setAttribute('aria-label', 'Hole details')
+    fold.setAttribute('aria-expanded', 'true')
+    const tools = el('div', 'tools', '', top)
     // test-playing a draft: back to the designer at any time, finished or not
     const edit = () => void (location.search = 'designer')
     if (g.design) btn('Edit hole', 'btn alt edit', edit, tools)
@@ -128,7 +134,7 @@ export class UI {
     // Practice: after holing out
     this.result = el('div', 'panel result', '<p></p>', hud)
     const rrow = el('div', 'row', '', this.result)
-    btn('Again', 'btn', () => g.practise(g.hole), rrow)
+    btn('Play again', 'btn', () => g.practise(g.hole), rrow)
     const choose = btn('Choose hole', 'btn alt', () => {
       if (g.design) return edit()
       this.picking = true
