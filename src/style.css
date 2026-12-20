@@ -16,6 +16,11 @@ body {
   position: fixed;
   inset: 0;
 }
+/* iOS home-screen app: page content the height of the screen (see main.ts) */
+.standalone #app, .standalone .ui {
+  position: absolute;
+  height: var(--app-h, 100%);
+}
 
 canvas {
   display: block;
