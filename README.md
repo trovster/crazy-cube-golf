@@ -1,4 +1,4 @@
-![Crazy Cube Golf — Square courses, chaos all round.](public/assets/img/og-image.jpg)
+![Crazy Cube Golf: Square courses, chaos all round.](public/assets/img/og-image.jpg)
 
 # Crazy Cube Golf
 
